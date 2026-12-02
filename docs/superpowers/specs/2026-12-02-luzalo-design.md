@@ -24,6 +24,23 @@ Fuera de alcance por ahora: chat, videollamadas, más de dos personas y modo osc
 - Estado cliente: Zustand. Persistencia local: AsyncStorage (hasta conectar la nube y como caché).
 - Fuentes por `@expo-google-fonts`.
 
+## Repositorio y despliegue (GitHub + Netlify)
+
+Flujo: repo local, luego GitHub (respaldo y fuente de verdad), luego Netlify conectado al repo de GitHub, con deploy automático en cada push a `main`.
+
+- **Build web:** `npx expo export --platform web` genera un sitio estático SPA en `dist/`. Por eso `app.json` usa `web.output: "single"`.
+- **`netlify.toml`** en la raíz:
+  - `build.command = "npx expo export --platform web"`, `publish = "dist"`.
+  - Versión de Node fijada (`NODE_VERSION`).
+  - Redirect SPA `/*` a `/index.html` con status 200, para que las rutas de Expo Router funcionen al recargar.
+  - Cabeceras de caché largas para `/_expo/static/*` y sin caché para `index.html`.
+- **Variables de entorno:** `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` se cargan en el panel de Netlify y en un `.env` local ignorado por git. Se commitea un `.env.example` sin valores. La clave `anon` es pública por diseño; la seguridad la dan las reglas RLS, y la `service_role` nunca entra al repo ni al cliente.
+- **Auth en web:** la URL de Netlify se agrega a las "Redirect URLs" y "Site URL" de Supabase.
+- **Compatibilidad web de cada módulo:** todo lo que se use debe funcionar en navegador o degradar sin romper. Notificaciones locales solo en móvil (en web se avisa que no están disponibles); selector de fotos y ubicación usan sus versiones web; mapas por enlace.
+- **Privacidad:** el sitio es público en internet pero no muestra nada sin sesión. Se agrega `noindex` y `robots.txt` restrictivo.
+- **Pre-GitHub:** `.gitignore` cubre `node_modules`, `dist`, `.expo`, `.env*` (salvo `.env.example`) y `.claude`/`.impeccable` locales. El repo puede ser privado; Netlify lo lee igual.
+- **Móvil:** los builds de Android/iOS salen por EAS, aparte de Netlify, desde el mismo repo.
+
 ## Diseño visual (propio, editorial cálido)
 
 La referencia de mimogift.store se usó solo para entender la lógica funcional. Su paleta y composición no se reutilizan.
@@ -54,17 +71,19 @@ A rehacer con el diseño nuevo: `src/constants/theme.ts`, `src/components/ui.tsx
 
 ## Orden de construcción
 
+0. Higiene del repo y deploy base: `.gitignore`, `.env.example`, `netlify.toml`, README, primer `expo export` web exitoso, push a GitHub y conexión con Netlify (sitio vacío funcionando antes de seguir).
 1. Sistema de diseño (tema, fuentes, componentes) y mockups de Inicio para elegir la paleta.
 2. Onboarding, contador y navegación.
 3. Fotos, Música, Citas, Recordatorios y Notas sobre la capa local.
 4. Supabase: esquema SQL, auth, emparejado, sync, fotos en la nube.
-5. Notificaciones, build para celulares (EAS) y despliegue web.
+5. Notificaciones y build para celulares (EAS). El despliegue web ya corre desde el paso 0.
 
 ## Verificación
 
 - `npx tsc --noEmit` y `npx expo lint` sin errores en cada paso.
 - Revisión visual en web (navegador) y en móvil (Expo Go o emulador).
 - Prueba de sincronización con dos sesiones una vez conectado Supabase.
+- `npx expo export --platform web` termina sin errores y el `dist/` resultante se sirve bien con recarga en rutas internas, antes de cada push a `main`.
 
 ## Decisiones abiertas
 
