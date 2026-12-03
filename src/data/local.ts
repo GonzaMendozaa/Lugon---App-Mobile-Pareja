@@ -1,9 +1,12 @@
 import { useCallback, useMemo } from 'react';
+import { Platform } from 'react-native';
 
+import { cancelReminder, scheduleReminder } from '@/lib/notifications';
+import { alertsFor } from '@/lib/reminders';
 import { useStore, whoName } from '@/store/store';
 import { type TintName } from '@/theme/tokens';
 
-import { type CoupleApi, type DatesApi, type NotesApi, type PhotosApi, type SongsApi } from './repository';
+import { type CoupleApi, type DatesApi, type NotesApi, type PhotosApi, type RemindersApi, type SongsApi } from './repository';
 
 const TINTS: TintName[] = ['green', 'lilac', 'peach', 'yellow'];
 
@@ -57,6 +60,78 @@ export function useDatesLocal(): DatesApi {
   );
 
   return { dates, add, update: updateDate, remove: removeDate };
+}
+
+const findReminder = (id: string) => useStore.getState().reminders.find((r) => r.id === id);
+
+/** Sube con cada cambio: así una programación vieja que termina tarde se descarta. */
+const alertVersion = new Map<string, number>();
+
+const cancelAll = (ids: (string | undefined)[] = []) => Promise.all(ids.map(cancelReminder));
+
+/**
+ * (Re)programa los avisos de un recordatorio (anticipados y a su hora) según su estado actual.
+ * Devuelve false si alguno no se pudo programar en el dispositivo.
+ */
+async function syncAlert(id: string): Promise<boolean> {
+  const version = (alertVersion.get(id) ?? 0) + 1;
+  alertVersion.set(id, version);
+
+  const reminder = findReminder(id);
+  if (!reminder) return true;
+  await cancelAll(reminder.notificationIds);
+
+  const upcoming = alertsFor(reminder).filter((a) => a.at > Date.now());
+  const ids: string[] = [];
+  // De a uno: así el permiso se pide una sola vez.
+  for (const alert of upcoming) {
+    const notificationId = await scheduleReminder(alert.text, new Date(alert.at));
+    if (notificationId) ids.push(notificationId);
+  }
+  if (alertVersion.get(id) !== version || !findReminder(id)) {
+    await cancelAll(ids);
+    return true;
+  }
+  useStore.getState().updateReminder(id, { notificationIds: ids });
+  // En la web no hay ids: los avisos los muestra ReminderWatcher.
+  return Platform.OS === 'web' || ids.length === upcoming.length;
+}
+
+export function useRemindersLocal(): RemindersApi {
+  const reminders = useStore((s) => s.reminders);
+  const me = useStore((s) => s.me);
+  const addReminder = useStore((s) => s.addReminder);
+  const updateReminder = useStore((s) => s.updateReminder);
+  const removeReminder = useStore((s) => s.removeReminder);
+
+  const add: RemindersApi['add'] = useCallback(
+    (input) => syncAlert(addReminder({ ...input, by: me })),
+    [addReminder, me],
+  );
+  const update: RemindersApi['update'] = useCallback(
+    (id, input) => {
+      updateReminder(id, input);
+      return syncAlert(id);
+    },
+    [updateReminder],
+  );
+  const toggle: RemindersApi['toggle'] = useCallback(
+    (id) => {
+      updateReminder(id, { done: !findReminder(id)?.done });
+      return syncAlert(id);
+    },
+    [updateReminder],
+  );
+  const remove: RemindersApi['remove'] = useCallback(
+    (id) => {
+      alertVersion.set(id, (alertVersion.get(id) ?? 0) + 1);
+      void cancelAll(findReminder(id)?.notificationIds);
+      removeReminder(id);
+    },
+    [removeReminder],
+  );
+
+  return { reminders, add, update, toggle, remove };
 }
 
 export function useNotesLocal(): NotesApi {

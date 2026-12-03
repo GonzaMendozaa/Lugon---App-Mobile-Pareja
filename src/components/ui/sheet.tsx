@@ -32,7 +32,8 @@ export function Sheet({
             <Text variant="title">{title}</Text>
             <IconButton icon="close" label="Cerrar" onPress={onClose} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md, paddingBottom: space.xl }}>
+          {/* Sin barra: en la web tapa el borde derecho de los campos. */}
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}contentContainerStyle={{ gap: space.md, paddingBottom: space.xl }}>
             {children}
           </ScrollView>
         </View>

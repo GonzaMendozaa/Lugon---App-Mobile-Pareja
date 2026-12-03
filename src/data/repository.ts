@@ -1,4 +1,4 @@
-import { type Couple, type DatePlan, type Note, type NoteSection, type Photo, type Song, type Who } from '@/store/store';
+import { type Couple, type DatePlan, type Note, type NoteSection, type Photo, type Reminder, type Song, type Who } from '@/store/store';
 
 /**
  * Contratos de datos que consumen las pantallas. Hoy los cumple `local.ts`
@@ -19,6 +19,17 @@ export interface SongsApi {
   /** Más recientes primero */
   songs: Song[];
   add: (input: NewSong) => void;
+  remove: (id: string) => void;
+}
+
+export type NewReminder = Pick<Reminder, 'title' | 'when' | 'advance'>;
+
+export interface RemindersApi {
+  reminders: Reminder[];
+  /** Las promesas resuelven false si no se pudo programar el aviso en el dispositivo */
+  add: (input: NewReminder) => Promise<boolean>;
+  update: (id: string, input: NewReminder) => Promise<boolean>;
+  toggle: (id: string) => Promise<boolean>;
   remove: (id: string) => void;
 }
 

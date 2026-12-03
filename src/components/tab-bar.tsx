@@ -20,7 +20,7 @@ const ICONS: Record<string, { label: string; off: IconName; on: IconName }> = {
 const CAPTURE: { label: string; hint: string; icon: IconName; href: string }[] = [
   { label: 'Foto', hint: 'Guardar un momento', icon: 'camera-outline', href: '/fotos?add=1' },
   { label: 'Nota', hint: 'Escribir algo para los dos', icon: 'create-outline', href: '/nota/nueva' },
-  { label: 'Recordatorio', hint: 'No olvidarse de algo', icon: 'notifications-outline', href: '/recordatorios' },
+  { label: 'Recordatorio', hint: 'No olvidarse de algo', icon: 'notifications-outline', href: '/recordatorios?add=1' },
   { label: 'Cita', hint: 'Planear un lugar y un día', icon: 'location-outline', href: '/citas?add=1' },
 ];
 

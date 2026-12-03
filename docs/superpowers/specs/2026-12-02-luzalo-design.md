@@ -55,7 +55,7 @@ Todo color y tipografía se consume desde tokens semánticos (`background`, `sur
 - **Notas:** búsqueda, filtros por etiqueta, masonry de colores pastel, nota fijada, checklists dentro de las notas, marca de quién editó, editor con barra (negrita, checklist, resaltador, foto, recordatorio) y presencia en vivo ("Luana está escribiendo").
 - **Música:** búsqueda de canciones por la API de Spotify con portada y artista; reproducir se abre en Spotify (y en web puede usarse el reproductor embebido). El fondo de la pantalla toma el color de la portada. Nota: Spotify restringió las vistas previas de 30 s para apps nuevas; se verifica al implementar y, si no están, no se promete reproducción dentro de Luzalo.
 - **Fotos:** captura o galería, pie de foto, autor, mosaico, vista grande con transición compartida.
-- **Recordatorios:** grupos Hoy / Mañana / después, casillas con color, notificación local en móvil; en web se avisa que no hay notificaciones.
+- **Recordatorios:** grupos Hoy / Mañana / después, casillas con color, notificación local en móvil a la hora y, si se elige, N horas, días o semanas antes (se pueden sumar varios avisos); en web los avisos solo suenan con la app abierta.
 
 ## Repositorio y despliegue (GitHub + Netlify)
 

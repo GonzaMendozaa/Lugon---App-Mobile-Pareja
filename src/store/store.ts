@@ -55,13 +55,24 @@ export interface DatePlan {
   by: Who;
 }
 
+export type AdvanceUnit = 'hours' | 'days' | 'weeks';
+
+/** Aviso anticipado: "N horas, días o semanas antes". */
+export interface Advance {
+  amount: number;
+  unit: AdvanceUnit;
+}
+
 export interface Reminder {
   id: string;
   title: string;
   /** ISO */
   when: string;
   done: boolean;
-  notificationId?: string;
+  /** Avisos anticipados; el aviso a la hora exacta va siempre */
+  advance?: Advance[];
+  /** Notificaciones programadas en este dispositivo */
+  notificationIds?: string[];
   by: Who;
 }
 

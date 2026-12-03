@@ -3,7 +3,9 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { HomeHero } from '@/components/home-hero';
+import { ReminderRow } from '@/components/reminder-row';
 import { Button, Card, Icon, PressableScale, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
+import { useReminders } from '@/data';
 import { formatLong, formatShort } from '@/lib/date';
 import { useMinuteClock } from '@/lib/use-clock';
 import { useStore } from '@/store/store';
@@ -18,7 +20,7 @@ export default function Home() {
   const couple = useStore((s) => s.couple);
   const photos = useStore((s) => s.photos);
   const dates = useStore((s) => s.dates);
-  const reminders = useStore((s) => s.reminders);
+  const { reminders, toggle } = useReminders();
 
   const now = useMinuteClock();
   const nextDate = useMemo(
@@ -28,10 +30,11 @@ export default function Home() {
         .sort((a, b) => a.when.localeCompare(b.when))[0],
     [dates, now],
   );
+  // Lo de hoy más lo atrasado que sigue sin hacerse.
   const todayReminders = useMemo(
     () =>
       reminders
-        .filter((r) => !r.done && isSameDay(r.when, now))
+        .filter((r) => !r.done && (isSameDay(r.when, now) || new Date(r.when).getTime() < now))
         .sort((a, b) => a.when.localeCompare(b.when)),
     [reminders, now],
   );
@@ -115,15 +118,14 @@ export default function Home() {
           <SectionLabel>Para hoy</SectionLabel>
           <Card style={{ gap: space.md }}>
             {todayReminders.slice(0, 3).map((r) => (
-              <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Icon name="notifications-outline" size={18} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">{r.title}</Text>
-                  <Text variant="caption" tone="muted">
-                    {formatLong(r.when)}
-                  </Text>
-                </View>
-              </View>
+              <ReminderRow
+                key={r.id}
+                reminder={r}
+                detail={formatLong(r.when)}
+                late={new Date(r.when).getTime() < now}
+                onToggle={() => void toggle(r.id)}
+                onOpen={() => router.push('/recordatorios')}
+              />
             ))}
           </Card>
         </Reveal>
