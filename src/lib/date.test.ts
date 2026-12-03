@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskDate, maskTime, parseDateTime, timeTogether } from './date';
+import { describeCountdown, maskDate, maskTime, parseDateTime, sameDay, timeTogether, weekDays } from './date';
 
 const at = (y: number, m: number, d: number, h = 0, min = 0, s = 0) => new Date(y, m - 1, d, h, min, s);
 const together = (start: Date, now: Date) => timeTogether(start.toISOString(), now);
@@ -105,5 +105,66 @@ describe('parseDateTime', () => {
     expect(parseDateTime('14/12/2024', '25:00')).toBeNull();
     expect(parseDateTime('14/12/2024', '12:60')).toBeNull();
     expect(parseDateTime('14/12/2024', '9:00')).toBeNull();
+  });
+});
+
+describe('sameDay', () => {
+  it('compara solo el día de calendario', () => {
+    expect(sameDay(at(2024, 5, 10, 1), at(2024, 5, 10, 23))).toBe(true);
+    expect(sameDay(at(2024, 5, 10, 23, 59), at(2024, 5, 11, 0, 1))).toBe(false);
+    expect(sameDay(at(2024, 5, 10), at(2025, 5, 10))).toBe(false);
+  });
+});
+
+describe('weekDays', () => {
+  it('devuelve lunes a domingo para un miércoles', () => {
+    const days = weekDays(at(2024, 12, 4, 15)); // miércoles
+    expect(days).toHaveLength(7);
+    expect(days[0].getDay()).toBe(1); // lunes
+    expect(days[6].getDay()).toBe(0); // domingo
+    expect(days[0].getDate()).toBe(2);
+    expect(days[6].getDate()).toBe(8);
+  });
+
+  it('un domingo pertenece a la semana que termina ese día', () => {
+    const days = weekDays(at(2024, 12, 8, 10));
+    expect(days[0].getDate()).toBe(2);
+    expect(days[6].getDate()).toBe(8);
+  });
+
+  it('cruza el cambio de mes', () => {
+    const days = weekDays(at(2024, 12, 31));
+    expect(days[0].getDate()).toBe(30);
+    expect(days[6].getMonth()).toBe(0); // enero
+    expect(days[6].getDate()).toBe(5);
+  });
+
+  it('las horas quedan en 00:00', () => {
+    expect(weekDays(at(2024, 12, 4, 15, 30)).every((d) => d.getHours() === 0 && d.getMinutes() === 0)).toBe(true);
+  });
+});
+
+describe('describeCountdown', () => {
+  const now = at(2024, 12, 2, 12, 0).getTime();
+  const iso = (d: Date) => d.toISOString();
+
+  it('dice "Ahora" dentro del minuto', () => {
+    expect(describeCountdown(iso(at(2024, 12, 2, 12, 0, 30)), now)).toBe('Ahora');
+  });
+
+  it('días y horas hacia el futuro', () => {
+    expect(describeCountdown(iso(at(2024, 12, 14, 16, 0)), now)).toBe('Faltan 12 días y 4 h');
+    expect(describeCountdown(iso(at(2024, 12, 3, 12, 0)), now)).toBe('Faltan 1 día');
+  });
+
+  it('horas y minutos el mismo día', () => {
+    expect(describeCountdown(iso(at(2024, 12, 2, 15, 20)), now)).toBe('Faltan 3 h 20 min');
+    expect(describeCountdown(iso(at(2024, 12, 2, 12, 45)), now)).toBe('Faltan 45 min');
+  });
+
+  it('pasado: hoy, ayer y hace N días', () => {
+    expect(describeCountdown(iso(at(2024, 12, 2, 9, 0)), now)).toBe('Fue hoy');
+    expect(describeCountdown(iso(at(2024, 12, 1, 20, 0)), now)).toBe('Fue ayer');
+    expect(describeCountdown(iso(at(2024, 11, 22, 20, 0)), now)).toBe('Fue hace 10 días');
   });
 });

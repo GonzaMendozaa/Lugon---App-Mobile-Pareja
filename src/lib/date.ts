@@ -130,3 +130,49 @@ export function timeTogether(startIso: string, now: Date = new Date()): TimeToge
 }
 
 export const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+const asDate = (v: Date | string | number) => new Date(v);
+
+export function sameDay(a: Date | string | number, b: Date | string | number): boolean {
+  const x = asDate(a);
+  const y = asDate(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+}
+
+/** Los siete días (lunes a domingo) de la semana que contiene `ref`, a las 00:00. */
+export function weekDays(ref: Date | string | number): Date[] {
+  const d = asDate(ref);
+  d.setHours(0, 0, 0, 0);
+  const sinceMonday = (d.getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(d);
+    day.setDate(d.getDate() - sinceMonday + i);
+    return day;
+  });
+}
+
+export const WEEKDAY_SHORT = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+export const MONTH_SHORT = MONTHS;
+
+/** Texto de cuenta regresiva: "Faltan 12 días y 4 h", "Fue ayer", "Ahora". */
+export function describeCountdown(whenIso: string, nowMs: number): string {
+  const when = new Date(whenIso);
+  const diff = when.getTime() - nowMs;
+  if (Math.abs(diff) < 60_000) return 'Ahora';
+
+  if (diff > 0) {
+    const days = Math.floor(diff / DAY_MS);
+    const hours = Math.floor((diff % DAY_MS) / 3_600_000);
+    const minutes = Math.floor((diff % 3_600_000) / 60_000);
+    if (days >= 1) {
+      return `Faltan ${days} ${plural(days, 'día', 'días')}${hours > 0 ? ` y ${hours} h` : ''}`;
+    }
+    if (hours >= 1) return `Faltan ${hours} h ${minutes} min`;
+    return `Faltan ${minutes} min`;
+  }
+
+  const now = new Date(nowMs);
+  if (sameDay(when, now)) return 'Fue hoy';
+  const n = calendarDays(when, now);
+  return n === 1 ? 'Fue ayer' : `Fue hace ${n} días`;
+}

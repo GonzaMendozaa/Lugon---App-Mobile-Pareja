@@ -1,0 +1,113 @@
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Icon, PressableScale, Tag, Text } from '@/components/ui';
+import { describeCountdown, MONTH_SHORT, toTimeInput } from '@/lib/date';
+import { type DatePlan } from '@/store/store';
+import { useTheme } from '@/theme/theme-context';
+import { radius, space } from '@/theme/tokens';
+
+const open = (id: string) => router.push({ pathname: '/cita/[id]', params: { id } });
+
+/** Bloque de color con día y mes. */
+export function DateBlock({ date, size = 'sm' }: { date: DatePlan; size?: 'sm' | 'lg' }) {
+  const { color } = useTheme();
+  const d = new Date(date.when);
+  const tint = color.tint[date.tint];
+  const big = size === 'lg';
+  return (
+    <View
+      style={{
+        backgroundColor: tint.bg,
+        borderRadius: big ? radius.lg : radius.md,
+        paddingVertical: big ? space.md : 6,
+        width: big ? 84 : 52,
+        alignItems: 'center',
+      }}>
+      <Text variant={big ? 'label' : 'caption'} style={{ color: tint.ink }}>
+        {MONTH_SHORT[d.getMonth()]}
+      </Text>
+      <Text variant={big ? 'display' : 'heading'} style={{ color: tint.ink }}>
+        {d.getDate()}
+      </Text>
+    </View>
+  );
+}
+
+/** Próxima cita destacada. */
+export function DateFeature({ date, now }: { date: DatePlan; now: number }) {
+  const { color } = useTheme();
+  const tint = color.tint[date.tint];
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Próxima cita: ${date.title}`}
+      onPress={() => open(date.id)}
+      scaleTo={0.985}
+      style={[styles.feature, { backgroundColor: tint.bg }]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Tag label="Próxima" tint="yellow" />
+        <Icon name="arrow-forward" size={20} color={tint.ink} />
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text variant="hero" style={{ color: tint.ink }}>
+          {new Date(date.when).getDate()}
+        </Text>
+        <Text variant="heading" style={{ color: tint.ink }}>
+          {MONTH_SHORT[new Date(date.when).getMonth()]} · {toTimeInput(new Date(date.when))}
+        </Text>
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text variant="title" style={{ color: tint.ink }} numberOfLines={2}>
+          {date.title}
+        </Text>
+        {date.placeName ? (
+          <Text variant="label" style={{ color: tint.ink }} numberOfLines={1}>
+            {date.placeName}
+          </Text>
+        ) : null}
+        <Text variant="label" style={{ color: tint.ink, opacity: 0.8 }}>
+          {describeCountdown(date.when, now)}
+        </Text>
+      </View>
+    </PressableScale>
+  );
+}
+
+export function DateRow({ date, past }: { date: DatePlan; past?: boolean }) {
+  const { color } = useTheme();
+  const d = new Date(date.when);
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${date.title}, ${d.getDate()} de ${MONTH_SHORT[d.getMonth()]}`}
+      onPress={() => open(date.id)}
+      scaleTo={0.98}
+      style={[styles.row, { backgroundColor: color.surface, borderColor: color.border, opacity: past ? 0.7 : 1 }]}>
+      <DateBlock date={date} />
+      <View style={{ flex: 1 }}>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {date.title}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {toTimeInput(d)}
+          {date.placeName ? ` · ${date.placeName}` : ''}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size={18} color={color.inkSubtle} />
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  feature: { borderRadius: radius.xl, padding: space.xl, gap: space.xl, minHeight: 300, justifyContent: 'space-between' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.sm,
+    paddingRight: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+});

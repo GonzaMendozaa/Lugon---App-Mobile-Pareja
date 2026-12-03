@@ -1,4 +1,4 @@
-import { type Couple, type Photo, type Song, type Who } from '@/store/store';
+import { type Couple, type DatePlan, type Photo, type Song, type Who } from '@/store/store';
 
 /**
  * Contratos de datos que consumen las pantallas. Hoy los cumple `local.ts`
@@ -19,6 +19,17 @@ export interface SongsApi {
   /** Más recientes primero */
   songs: Song[];
   add: (input: NewSong) => void;
+  remove: (id: string) => void;
+}
+
+export type NewDate = Pick<DatePlan, 'title' | 'when'> &
+  Partial<Pick<DatePlan, 'placeName' | 'address' | 'lat' | 'lng' | 'note'>>;
+
+export interface DatesApi {
+  /** Ordenadas por fecha, la más próxima primero */
+  dates: DatePlan[];
+  add: (input: NewDate) => void;
+  update: (id: string, patch: Partial<NewDate>) => void;
   remove: (id: string) => void;
 }
 

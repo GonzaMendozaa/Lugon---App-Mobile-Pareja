@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useStore, whoName } from '@/store/store';
 import { type TintName } from '@/theme/tokens';
 
-import { type CoupleApi, type PhotosApi, type SongsApi } from './repository';
+import { type CoupleApi, type DatesApi, type PhotosApi, type SongsApi } from './repository';
 
 const TINTS: TintName[] = ['green', 'lilac', 'peach', 'yellow'];
 
@@ -29,6 +29,34 @@ export function usePhotosLocal(): PhotosApi {
   );
 
   return { photos, add, update: updatePhoto, remove: removePhoto };
+}
+
+export function useDatesLocal(): DatesApi {
+  const stored = useStore((s) => s.dates);
+  const me = useStore((s) => s.me);
+  const addDate = useStore((s) => s.addDate);
+  const updateDate = useStore((s) => s.updateDate);
+  const removeDate = useStore((s) => s.removeDate);
+
+  const dates = useMemo(() => [...stored].sort((a, b) => a.when.localeCompare(b.when)), [stored]);
+
+  const add: DatesApi['add'] = useCallback(
+    (input) =>
+      addDate({
+        title: input.title,
+        when: input.when,
+        placeName: input.placeName ?? '',
+        address: input.address ?? '',
+        lat: input.lat,
+        lng: input.lng,
+        note: input.note ?? '',
+        tint: TINTS[stored.length % TINTS.length],
+        by: me,
+      }),
+    [addDate, me, stored.length],
+  );
+
+  return { dates, add, update: updateDate, remove: removeDate };
 }
 
 export function useSongsLocal(): SongsApi {

@@ -50,6 +50,7 @@ export interface DatePlan {
   lat?: number;
   lng?: number;
   note: string;
+  tint: TintName;
   by: Who;
 }
 

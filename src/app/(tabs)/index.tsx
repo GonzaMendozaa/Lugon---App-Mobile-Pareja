@@ -1,26 +1,18 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { HomeHero } from '@/components/home-hero';
 import { Button, Card, Icon, PressableScale, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
 import { formatLong, formatShort } from '@/lib/date';
 import { mapsUrl, openUrl } from '@/lib/links';
+import { useMinuteClock } from '@/lib/use-clock';
 import { useStore } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { radius, space } from '@/theme/tokens';
 
 const isSameDay = (iso: string, ms: number) => new Date(iso).toDateString() === new Date(ms).toDateString();
 
-/** Marca de tiempo que se renueva cada minuto (para "próxima cita" y "hoy"). */
-function useMinuteClock() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
 
 export default function Home() {
   const { color } = useTheme();

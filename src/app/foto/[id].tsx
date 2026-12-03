@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { Avatar, Button, Empty, Field, IconButton, Reveal, Screen, Text } from '
 import { useCouple, usePhotos } from '@/data';
 import { formatShort } from '@/lib/date';
 import { confirmAsync } from '@/lib/confirm';
+import { goBack } from '@/lib/nav';
 import { useTheme } from '@/theme/theme-context';
 import { radius, space } from '@/theme/tokens';
 
@@ -22,7 +23,7 @@ export default function PhotoDetail() {
     return (
       <Screen clearTabBar={false}>
         <Empty icon="image-outline" title="Esta foto ya no está" />
-        <Button label="Volver" variant="secondary" onPress={() => router.back()} />
+        <Button label="Volver" variant="secondary" onPress={() => goBack('/fotos')} />
       </Screen>
     );
   }
@@ -37,14 +38,14 @@ export default function PhotoDetail() {
   const onDelete = async () => {
     if (await confirmAsync('Eliminar foto', 'Se borra para los dos y no se puede deshacer.')) {
       remove(photo.id);
-      router.back();
+      goBack('/fotos');
     }
   };
 
   return (
     <Screen clearTabBar={false}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: space.lg, paddingBottom: space.md }}>
-        <IconButton icon="arrow-back" label="Volver" filled onPress={() => router.back()} />
+        <IconButton icon="arrow-back" label="Volver" filled onPress={() => goBack('/fotos')} />
         <IconButton icon="trash-outline" label="Eliminar foto" filled onPress={onDelete} />
       </View>
 
