@@ -38,6 +38,7 @@ La app es **un solo modo a la vez**: toda clara o toda oscura. La primera entreg
 - **Acento:** salvia profundo `#3F5B4B` en controles y el botón central.
 - **Pasteles de color:** amarillo `#FFE27A`, verde `#BDEBC0`, lila `#D7C8FF`, durazno `#FFC9A8`. Se usan para citas, notas, etiquetas, casillas y estados; el fondo de Música toma un tono pastel de la portada.
 - **Foto protagonista:** marcos muy redondeados, a gran tamaño en Inicio y Fotos.
+- **Recuadros sin foto:** nunca quedan en color plano. Llevan ilustraciones SVG hechas con los colores del tema (`components/art/tile-art.tsx`): globos corazón en el contador, camino y pin en las citas, campana en recordatorios, vinilo en canciones sin portada. Dejan libre la zona del texto y una foto las reemplaza.
 - **Navegación:** barra flotante blanca tipo píldora con cinco destinos (Inicio, Música, Fotos, Citas, Notas) y un botón "+" central que abre el flujo de captura (foto, nota, recordatorio, cita). Recordatorios se abre desde Inicio y desde el "+".
 - **Tipografía:** serif para títulos y cifras grandes, sans moderna para interfaz. La pareja exacta se decide en la Fase 1 probándola en pantalla (pendiente).
 - **Interacciones:** transición compartida de la foto al abrirla, gestos y resortes, entradas escalonadas, feedback en cada control. Todo respeta "reducir movimiento".

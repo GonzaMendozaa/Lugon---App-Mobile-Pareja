@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LivingPhoto } from '@/components/living-photo';
@@ -28,10 +29,12 @@ type Props = {
   onPress: () => void;
   /** Desfase del movimiento de la foto */
   delay?: number;
+  /** Ilustración que se muestra cuando no hay foto */
+  art?: ReactNode;
 };
 
 /** Acceso cuadrado de Inicio. */
-export function HomeTile({ icon, tint, photo, label, value, caption, accessibilityLabel, onPress, delay }: Props) {
+export function HomeTile({ icon, tint, photo, label, value, caption, accessibilityLabel, onPress, delay, art }: Props) {
   const { color } = useTheme();
   const fg = photo ? onPhoto.ink : color.tint[tint].ink;
   return (
@@ -45,7 +48,9 @@ export function HomeTile({ icon, tint, photo, label, value, caption, accessibili
           <LivingPhoto uri={photo.uri} delay={delay} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: onPhoto.scrimStrong }]} />
         </>
-      ) : null}
+      ) : (
+        art
+      )}
       <IconBadge icon={icon} tint={tint} onTint={!photo} />
       <View style={{ gap: 2 }}>
         <Text variant="label" style={{ color: fg }}>

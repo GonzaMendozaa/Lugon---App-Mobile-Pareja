@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { TogetherArt } from '@/components/art/tile-art';
 import { Rolling, useCountUp } from '@/components/counter-motion';
 import { IconBadge } from '@/components/home-tile';
 import { LivingPhoto } from '@/components/living-photo';
@@ -51,11 +52,13 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
           <LivingPhoto uri={photo.uri} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: onPhoto.scrim }]} />
         </>
-      ) : null}
+      ) : (
+        <TogetherArt />
+      )}
 
       <View style={styles.top}>
         <IconBadge icon="heart" tint="green" onTint={!photo} />
-        {photo ? <Tag label="Último momento" tint="yellow" /> : null}
+        <Tag label={photo ? 'Último momento' : 'Sumen su primera foto'} tint="yellow" />
       </View>
 
       <View style={{ gap: 2 }}>

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { VinylArt } from '@/components/art/tile-art';
 import { Avatar, Button, Card, Icon, IconButton, PressableScale, Text } from '@/components/ui';
 import { useCouple } from '@/data';
 import { musicSource, openUrl } from '@/lib/links';
@@ -21,8 +22,11 @@ export function Cover({ song, size, rounded = radius.md }: { song: Song; size?: 
       ]}>
       {song.coverUri ? (
         <Image source={{ uri: song.coverUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
+      ) : size ? (
+        // En miniatura el vinilo no se lee: alcanza con la nota.
+        <Icon name="musical-notes" size={size * 0.42} color={tint.ink} />
       ) : (
-        <Icon name="musical-notes" size={size ? size * 0.42 : 72} color={tint.ink} />
+        <VinylArt tint={song.tint} />
       )}
     </View>
   );

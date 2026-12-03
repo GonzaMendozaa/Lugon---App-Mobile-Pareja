@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { PlanArt } from '@/components/art/tile-art';
 import { Icon, PressableScale, Tag, Text } from '@/components/ui';
 import { describeCountdown, MONTH_SHORT, toTimeInput } from '@/lib/date';
 import { type DatePlan } from '@/store/store';
@@ -45,6 +46,7 @@ export function DateFeature({ date, now }: { date: DatePlan; now: number }) {
       onPress={() => open(date.id)}
       scaleTo={0.985}
       style={[styles.feature, { backgroundColor: tint.bg }]}>
+      <PlanArt tint={date.tint} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Tag label="Próxima" tint="yellow" />
         <Icon name="arrow-forward" size={20} color={tint.ink} />
@@ -100,7 +102,7 @@ export function DateRow({ date, past }: { date: DatePlan; past?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  feature: { borderRadius: radius.xl, padding: space.xl, gap: space.xl, minHeight: 300, justifyContent: 'space-between' },
+  feature: { borderRadius: radius.xl, padding: space.xl, gap: space.xl, minHeight: 300, justifyContent: 'space-between', overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

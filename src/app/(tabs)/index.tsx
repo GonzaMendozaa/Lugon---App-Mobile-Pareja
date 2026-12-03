@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AnniversaryBanner } from '@/components/anniversary-banner';
+import { BellArt, RouteArt } from '@/components/art/tile-art';
 import { celebrate } from '@/components/celebration';
 import { HomeHero } from '@/components/home-hero';
 import { HomeTile } from '@/components/home-tile';
@@ -76,6 +77,7 @@ export default function Home() {
           icon="calendar"
           tint="yellow"
           photo={photos[1]}
+          art={<RouteArt />}
           delay={2500}
           label="Próxima cita"
           value={nextDate ? `${new Date(nextDate.when).getDate()} ${MONTHS[new Date(nextDate.when).getMonth()]}` : 'Sin planes'}
@@ -87,6 +89,7 @@ export default function Home() {
           icon="notifications"
           tint="lilac"
           photo={photos[2]}
+          art={<BellArt />}
           delay={5000}
           label="Hoy"
           value={String(todayReminders.length)}
