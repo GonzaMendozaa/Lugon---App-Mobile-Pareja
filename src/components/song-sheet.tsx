@@ -1,0 +1,128 @@
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button, Field, PressableScale, Sheet, Text } from '@/components/ui';
+import { type NewSong } from '@/data';
+import { normalizeUrl } from '@/lib/links';
+import { persistImage } from '@/lib/photos';
+import { useTheme } from '@/theme/theme-context';
+import { radius, space } from '@/theme/tokens';
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  onSubmit: (song: NewSong) => void;
+};
+
+/** Formulario para guardar una canción. Solo título y artista son obligatorios. */
+export function SongSheet({ visible, onClose, onSubmit }: Props) {
+  const { color } = useTheme();
+  const [title, setTitle] = useState('');
+  const [artist, setArtist] = useState('');
+  const [url, setUrl] = useState('');
+  const [note, setNote] = useState('');
+  const [coverUri, setCoverUri] = useState<string | undefined>();
+  const [error, setError] = useState('');
+
+  const edit = (setter: (v: string) => void) => (v: string) => {
+    setter(v);
+    setError('');
+  };
+
+  const reset = () => {
+    setTitle('');
+    setArtist('');
+    setUrl('');
+    setNote('');
+    setCoverUri(undefined);
+    setError('');
+  };
+
+  const close = () => {
+    reset();
+    onClose();
+  };
+
+  const pickCover = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]) setCoverUri(persistImage(result.assets[0].uri));
+  };
+
+  const submit = () => {
+    if (!title.trim() || !artist.trim()) return setError('Escribí el título y el artista.');
+    let link = '';
+    if (url.trim()) {
+      const normalized = normalizeUrl(url);
+      if (!normalized) return setError('Ese enlace no parece válido. Pegá el enlace completo de la canción.');
+      link = normalized;
+    }
+    onSubmit({ title: title.trim(), artist: artist.trim(), url: link, note: note.trim(), coverUri });
+    close();
+  };
+
+  return (
+    <Sheet visible={visible} title="Nueva canción" onClose={close}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={coverUri ? 'Cambiar portada' : 'Agregar portada'}
+        onPress={pickCover}
+        style={[styles.cover, { backgroundColor: color.surface, borderColor: color.border }]}>
+        {coverUri ? (
+          <Image source={{ uri: coverUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : (
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <Text variant="bodyStrong">Agregar portada</Text>
+            <Text variant="caption" tone="muted">
+              Opcional
+            </Text>
+          </View>
+        )}
+      </PressableScale>
+      <Field label="Título" value={title} onChangeText={edit(setTitle)} placeholder="Nombre de la canción" />
+      <Field label="Artista" value={artist} onChangeText={edit(setArtist)} placeholder="Quién la canta" />
+      <Field
+        label="Enlace (opcional)"
+        value={url}
+        onChangeText={edit(setUrl)}
+        placeholder="open.spotify.com/track/..."
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+      />
+      <Field
+        label="Qué te recuerda (opcional)"
+        value={note}
+        onChangeText={edit(setNote)}
+        placeholder="Una frase para la otra persona"
+        multiline
+      />
+      {error ? (
+        <Text variant="label" tone="danger" accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      <Button label="Guardar canción" icon="musical-notes-outline" onPress={submit} />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  cover: {
+    alignSelf: 'center',
+    width: 140,
+    height: 140,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: space.xs,
+  },
+});

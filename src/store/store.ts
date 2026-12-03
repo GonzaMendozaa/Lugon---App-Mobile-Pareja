@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { type TintName } from '@/theme/tokens';
+
 /** Quién agregó algo. Hasta que haya cuentas, se elige entre los dos nombres. */
 export type Who = 'a' | 'b';
 
@@ -28,8 +30,12 @@ export interface Song {
   id: string;
   title: string;
   artist: string;
+  /** Enlace a la canción (Spotify, YouTube...). Vacío si no hay. */
   url: string;
   note: string;
+  /** Portada opcional; sin portada se muestra un bloque del color `tint` */
+  coverUri?: string;
+  tint: TintName;
   createdAt: string;
   by: Who;
 }

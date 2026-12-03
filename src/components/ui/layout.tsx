@@ -1,9 +1,10 @@
-import { type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type ReactNode, type RefObject } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/theme-context';
-import { layout, radius, space } from '@/theme/tokens';
+import { layout, motion, radius, space } from '@/theme/tokens';
 
 import { Reveal } from './motion';
 import { Text } from './text';
@@ -13,29 +14,42 @@ export function Screen({
   children,
   scroll = true,
   clearTabBar = true,
+  background,
+  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
   /** Deja espacio abajo para la barra flotante */
   clearTabBar?: boolean;
+  /** Color de fondo propio (p. ej. teñido por una portada); el cambio se anima */
+  background?: string;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
   const { color } = useTheme();
   const bottom = clearTabBar ? layout.tabBarClearance : space.xl;
+  const bg = background ?? color.background;
+  const bgStyle = useAnimatedStyle(
+    () => ({ backgroundColor: withTiming(bg, { duration: motion.duration.slow }) }),
+    [bg],
+  );
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: color.background }]} edges={['top', 'left', 'right']}>
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: layout.screenPadding, paddingBottom: bottom, flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.column}>{children}</View>
-        </ScrollView>
-      ) : (
-        <View style={[styles.column, { flex: 1, paddingHorizontal: layout.screenPadding, paddingBottom: bottom }]}>
-          {children}
-        </View>
-      )}
-    </SafeAreaView>
+    <Animated.View style={[styles.screen, bgStyle]}>
+      <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+        {scroll ? (
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={{ paddingHorizontal: layout.screenPadding, paddingBottom: bottom, flexGrow: 1 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.column}>{children}</View>
+          </ScrollView>
+        ) : (
+          <View style={[styles.column, { flex: 1, paddingHorizontal: layout.screenPadding, paddingBottom: bottom }]}>
+            {children}
+          </View>
+        )}
+      </SafeAreaView>
+    </Animated.View>
   );
 }
 
