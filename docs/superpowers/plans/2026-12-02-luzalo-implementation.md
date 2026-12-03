@@ -10,12 +10,12 @@ Spec: `docs/superpowers/specs/2026-12-02-luzalo-design.md`. Cada fase termina co
 
 ## Fase 1: sistema de diseño (modo claro, con tokens)
 
-- [ ] 1.1 Definir pareja tipográfica probándola en pantalla (serif para títulos/cifras, sans para interfaz) y cargarla con `@expo-google-fonts`.
-- [ ] 1.2 `src/theme/tokens.ts`: tokens semánticos (`background`, `surface`, `ink`, `ink-muted`, `border`, `accent`, `tint-*`) con juego "light" y estructura lista para "dark". `useTheme()`; ningún hex fuera de este archivo.
-- [ ] 1.3 Componentes base: `Screen`, `Heading`, `Card`, `Button`, `IconButton`, `Field`, `Chip`, `Tag`, `Sheet`, `Empty`, `Avatar`.
-- [ ] 1.4 Barra flotante tipo píldora con botón "+" central y menú de captura (foto, nota, recordatorio, cita).
-- [ ] 1.5 Base de movimiento: entradas escalonadas, resortes, feedback de presión, `useReducedMotion`.
-- [ ] 1.6 Revisión visual contra los mockups aprobados.
+- [x] 1.1 Definir pareja tipográfica probándola en pantalla (serif para títulos/cifras, sans para interfaz) y cargarla con `@expo-google-fonts`.
+- [x] 1.2 `src/theme/tokens.ts`: tokens semánticos (`background`, `surface`, `ink`, `ink-muted`, `border`, `accent`, `tint-*`) con juego "light" y estructura lista para "dark". `useTheme()`; ningún hex fuera de este archivo.
+- [x] 1.3 Componentes base: `Screen`, `Heading`, `Card`, `Button`, `IconButton`, `Field`, `Chip`, `Tag`, `Sheet`, `Empty`, `Avatar`.
+- [x] 1.4 Barra flotante tipo píldora con botón "+" central y menú de captura (foto, nota, recordatorio, cita).
+- [x] 1.5 Base de movimiento: entradas escalonadas, resortes, feedback de presión, `useReducedMotion`.
+- [x] 1.6 Revisión visual contra los mockups aprobados.
 
 ## Fase 2: onboarding, contador e Inicio
 
