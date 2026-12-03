@@ -66,6 +66,17 @@ export const onPhoto = {
   scrimStrong: 'rgba(0,0,0,0.45)',
 } as const;
 
+/** Visor de fotos: fondo negro en cualquier tema. */
+export const viewer = { background: '#000000' } as const;
+
+/** Festejo de aniversario: fondo nocturno en cualquier tema. */
+export const celebration = {
+  night: '#1F2E26',
+  ink: '#FFFFFF',
+  inkSoft: 'rgba(255,255,255,0.7)',
+  gold: '#FFE27A',
+} as const;
+
 export const font = {
   display: 'InstrumentSerif_400Regular',
   displayItalic: 'InstrumentSerif_400Regular_Italic',

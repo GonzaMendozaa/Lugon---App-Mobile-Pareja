@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AnniversaryBanner } from '@/components/anniversary-banner';
+import { celebrate } from '@/components/celebration';
 import { HomeHero } from '@/components/home-hero';
 import { HomeTile } from '@/components/home-tile';
 import { ReminderRow } from '@/components/reminder-row';
 import { Button, Card, Icon, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
 import { useReminders } from '@/data';
-import { anniversaryToday } from '@/lib/anniversary';
+import { anniversaryToday, monthAnniversary, yearAnniversary } from '@/lib/anniversary';
 import { formatLong, formatShort } from '@/lib/date';
 import { useMinuteClock } from '@/lib/use-clock';
 import { useStore } from '@/store/store';
@@ -49,15 +50,22 @@ export default function Home() {
   return (
     <Screen>
       <Reveal style={{ paddingTop: space.xl, paddingBottom: space.lg }}>
-        <Text variant="label" tone="muted">
-          {couple.nameA} y {couple.nameB}
-        </Text>
-        <Text variant="caption" tone="subtle">
-          Desde el {formatShort(couple.startDate)}
-        </Text>
+        {/* Solo en desarrollo: tocar muestra el festejo de año y mantener apretado el de mes. */}
+        <Pressable
+          disabled={!__DEV__}
+          onLongPress={() => celebrate(monthAnniversary(13))}
+          delayLongPress={400}
+          onPress={() => celebrate(yearAnniversary(4))}>
+          <Text variant="label" tone="muted">
+            {couple.nameA} y {couple.nameB}
+          </Text>
+          <Text variant="caption" tone="subtle">
+            Desde el {formatShort(couple.startDate)}
+          </Text>
+        </Pressable>
       </Reveal>
 
-      {anniversary ? <AnniversaryBanner message={anniversary} /> : null}
+      {anniversary ? <AnniversaryBanner anniversary={anniversary} /> : null}
 
       <Reveal index={1}>
         <HomeHero startDate={couple.startDate} photo={photos[0]} />

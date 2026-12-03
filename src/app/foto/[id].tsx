@@ -1,18 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PhotoDetails } from '@/components/photo-details';
 import { PhotoViewer } from '@/components/photo-viewer';
-import { Avatar, Button, Empty, Field, IconButton, Reveal, Screen, Text } from '@/components/ui';
-import { useCouple, usePhotos } from '@/data';
-import { formatShort } from '@/lib/date';
+import { Button, Empty, IconButton, Screen } from '@/components/ui';
+import { usePhotos } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
-import { space } from '@/theme/tokens';
+import { space, viewer } from '@/theme/tokens';
+
+/** Alto del panel plegado, que la foto no debe tapar. */
+const PANEL_CLOSED = 72;
 
 export default function PhotoDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { photos, update, remove } = usePhotos();
-  const { nameOf } = useCouple();
+  const insets = useSafeAreaInsets();
   const index = photos.findIndex((p) => p.id === id);
   const photo = photos[index];
 
@@ -25,7 +30,6 @@ export default function PhotoDetail() {
     );
   }
 
-  const ratio = photo.width && photo.height ? Math.min(1.4, Math.max(0.7, photo.width / photo.height)) : 1;
   // Cambiar el parámetro reemplaza la foto sin apilar pantallas.
   const step = (direction: -1 | 1) => {
     const next = photos[index + direction];
@@ -40,40 +44,38 @@ export default function PhotoDetail() {
   };
 
   return (
-    <Screen clearTabBar={false}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: space.lg, paddingBottom: space.md }}>
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      <View
+        style={[
+          styles.stage,
+          { paddingTop: insets.top + 64, paddingBottom: Math.max(insets.bottom, space.md) + PANEL_CLOSED },
+        ]}>
+        <PhotoViewer photo={photo} hasPrevious={index > 0} hasNext={index < photos.length - 1} onStep={step} />
+      </View>
+
+      <View style={[styles.top, { top: insets.top + space.md }]}>
         <IconButton icon="arrow-back" label="Volver" filled onPress={() => goBack('/fotos')} />
         <IconButton icon="trash-outline" label="Eliminar foto" filled onPress={onDelete} />
       </View>
 
-      <PhotoViewer photo={photo} ratio={ratio} hasPrevious={index > 0} hasNext={index < photos.length - 1} onStep={step} />
-
-      {photos.length > 1 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg, paddingTop: space.md }}>
-          <IconButton icon="chevron-back" label="Foto anterior" onPress={() => step(-1)} />
-          <Text variant="label" tone="muted">
-            {index + 1} de {photos.length}
-          </Text>
-          <IconButton icon="chevron-forward" label="Foto siguiente" onPress={() => step(1)} />
-        </View>
-      ) : null}
-
-      <Reveal index={1} style={{ gap: space.lg, paddingTop: space.xl }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Avatar name={nameOf(photo.by)} tint={photo.by === 'a' ? 'green' : 'peach'} />
-          <Text variant="label" tone="muted">
-            {nameOf(photo.by)} · {formatShort(photo.createdAt)}
-          </Text>
-        </View>
-        <Field
-          key={photo.id}
-          label="Pie de foto"
-          value={photo.caption}
-          onChangeText={(caption) => update(photo.id, { caption })}
-          placeholder="¿Qué recuerdan de este momento?"
-          multiline
+      {/* El panel se apoya sobre la foto, y sube con el teclado. */}
+      <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.bottom}>
+        <PhotoDetails
+          photo={photo}
+          index={index}
+          total={photos.length}
+          onStep={step}
+          onCaption={(caption) => update(photo.id, { caption })}
         />
-      </Reveal>
-    </Screen>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: viewer.background },
+  stage: { flex: 1 },
+  top: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+});

@@ -8,8 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { haptic } from '@/lib/haptics';
 import { takePhotoOrigin } from '@/lib/photo-origin';
 import { type Photo } from '@/store/store';
-import { useTheme } from '@/theme/theme-context';
-import { motion, radius } from '@/theme/tokens';
+import { motion } from '@/theme/tokens';
 
 const MAX_ZOOM = 4;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -18,26 +17,41 @@ const SWIPE_DISTANCE = 70;
 
 type Props = {
   photo: Photo;
-  ratio: number;
   hasPrevious: boolean;
   hasNext: boolean;
   /** -1 = la anterior, 1 = la siguiente */
   onStep: (step: -1 | 1) => void;
 };
 
+type Size = { width: number; height: number };
+
+/** El rectángulo más grande con esa proporción que entra en el marco. */
+const contain = (frame: Size, ratio: number): Size =>
+  ratio > frame.width / frame.height
+    ? { width: frame.width, height: frame.width / ratio }
+    : { width: frame.height * ratio, height: frame.height };
+
 /**
- * Foto grande: se desliza a los costados para pasar a otra, se hace zoom con dos
- * dedos (o doble toque) y, al abrirse, crece desde su miniatura.
+ * Foto completa, sin recortes: se desliza a los costados para pasar a otra, se
+ * hace zoom con dos dedos (o doble toque) y, al abrirse, crece desde su miniatura.
  */
-export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Props) {
-  const { color } = useTheme();
+export function PhotoViewer({ photo, hasPrevious, hasNext, onStep }: Props) {
   const reduced = useReducedMotion();
   const frame = useRef<ViewInstance>(null);
   const opened = useRef(false);
   const [zoomed, setZoomed] = useState(false);
+  const [space, setSpace] = useState<Size | null>(null);
+  // Fotos sin tamaño guardado: se usa el que informa la imagen al cargar.
+  const [loaded, setLoaded] = useState<{ id: string; ratio: number } | null>(null);
 
-  const width = useSharedValue(0);
-  const height = useSharedValue(0);
+  const ratio =
+    photo.width && photo.height ? photo.width / photo.height : loaded?.id === photo.id ? loaded.ratio : 1;
+  const box = space ? contain(space, ratio) : null;
+
+  const frameW = useSharedValue(0);
+  const frameH = useSharedValue(0);
+  const boxW = useSharedValue(0);
+  const boxH = useSharedValue(0);
   const scale = useSharedValue(1);
   const startScale = useSharedValue(1);
   const x = useSharedValue(0);
@@ -46,11 +60,16 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
   const startY = useSharedValue(0);
   const slide = useSharedValue(0);
 
-  // Transformación del marco para la apertura desde la miniatura.
+  // Apertura desde la miniatura.
   const growX = useSharedValue(0);
   const growY = useSharedValue(0);
   const growW = useSharedValue(1);
   const growH = useSharedValue(1);
+
+  useEffect(() => {
+    boxW.set(box?.width ?? 0);
+    boxH.set(box?.height ?? 0);
+  }, [box?.width, box?.height, boxW, boxH]);
 
   // Cada foto nueva empieza sin zoom.
   useEffect(() => {
@@ -60,17 +79,20 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
   }, [photo.id, scale, x, y]);
 
   const onLayout = () => {
-    frame.current?.measureInWindow((px, py, w, h) => {
-      width.set(w);
-      height.set(h);
+    frame.current?.measureInWindow((px, py, width, height) => {
+      if (!width || !height) return;
+      setSpace({ width, height });
+      frameW.set(width);
+      frameH.set(height);
       if (opened.current) return;
       opened.current = true;
       const from = takePhotoOrigin(photo.id);
-      if (!from || reduced || !w || !h) return;
-      growX.set(from.x + from.width / 2 - (px + w / 2));
-      growY.set(from.y + from.height / 2 - (py + h / 2));
-      growW.set(from.width / w);
-      growH.set(from.height / h);
+      if (!from || reduced) return;
+      const to = contain({ width, height }, ratio);
+      growX.set(from.x + from.width / 2 - (px + width / 2));
+      growY.set(from.y + from.height / 2 - (py + height / 2));
+      growW.set(from.width / to.width);
+      growH.set(from.height / to.height);
       const spring = { damping: 22, stiffness: 200, mass: 0.8 };
       growX.set(withSpring(0, spring));
       growY.set(withSpring(0, spring));
@@ -96,15 +118,15 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
     y.set(withTiming(0, { duration: motion.duration.base }));
   };
 
-  /** Mantiene la foto ampliada cubriendo el marco. */
-  const clamp = (value: number, size: number, zoom: number) => {
+  /** No deja correr la foto ampliada más allá de sus bordes. */
+  const clamp = (value: number, size: number, view: number, zoom: number) => {
     'worklet';
-    const limit = (size * (zoom - 1)) / 2;
+    const limit = Math.max(0, (size * zoom - view) / 2);
     return Math.min(limit, Math.max(-limit, value));
   };
 
   const pan = usePanGesture({
-    // Sin zoom solo se toma el movimiento horizontal, para no trabar el scroll.
+    // Sin zoom solo se toma el movimiento horizontal.
     activeOffsetX: [-12, 12],
     failOffsetY: zoomed ? undefined : [-14, 14],
     maxPointers: 1,
@@ -116,8 +138,8 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
     onUpdate: (e) => {
       'worklet';
       if (scale.value > 1) {
-        x.set(clamp(startX.value + e.translationX, width.value, scale.value));
-        y.set(clamp(startY.value + e.translationY, height.value, scale.value));
+        x.set(clamp(startX.value + e.translationX, boxW.value, frameW.value, scale.value));
+        y.set(clamp(startY.value + e.translationY, boxH.value, frameH.value, scale.value));
         return;
       }
       const blocked = (e.translationX > 0 && !hasPrevious) || (e.translationX < 0 && !hasNext);
@@ -130,7 +152,7 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
       const allowed = direction === 1 ? hasNext : hasPrevious;
       if (!e.canceled && allowed && Math.abs(e.translationX) > SWIPE_DISTANCE) {
         // La nueva foto entra desde el lado contrario.
-        slide.set(direction * width.value * 0.6);
+        slide.set(direction * frameW.value * 0.6);
         scheduleOnRN(step, direction);
       }
       slide.set(withSpring(0, motion.spring));
@@ -146,8 +168,8 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
       'worklet';
       const next = Math.min(MAX_ZOOM, Math.max(1, startScale.value * e.scale));
       scale.set(next);
-      x.set(clamp(x.value, width.value, next));
-      y.set(clamp(y.value, height.value, next));
+      x.set(clamp(x.value, boxW.value, frameW.value, next));
+      y.set(clamp(y.value, boxH.value, frameH.value, next));
     },
     onDeactivate: () => {
       'worklet';
@@ -175,31 +197,40 @@ export function PhotoViewer({ photo, ratio, hasPrevious, hasNext, onStep }: Prop
 
   const gesture = useSimultaneousGestures(doubleTap, pinch, pan);
 
-  const frameStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: growX.value }, { translateY: growY.value }, { scaleX: growW.value }, { scaleY: growH.value }],
-  }));
   const imageStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value + slide.value }, { translateY: y.value }, { scale: scale.value }],
+    transform: [
+      { translateX: growX.value + x.value + slide.value },
+      { translateY: growY.value + y.value },
+      { scaleX: growW.value * scale.value },
+      { scaleY: growH.value * scale.value },
+    ],
   }));
 
   return (
     <GestureDetector gesture={gesture}>
-      <Animated.View style={frameStyle}>
-        <View
-          ref={frame}
-          onLayout={onLayout}
-          accessibilityRole="image"
-          accessibilityLabel={photo.caption || 'Foto'}
-          style={[styles.frame, { aspectRatio: ratio, backgroundColor: color.surfaceMuted }]}>
-          <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
-            <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+      <View
+        ref={frame}
+        onLayout={onLayout}
+        collapsable={false}
+        accessibilityRole="image"
+        accessibilityLabel={photo.caption || 'Foto'}
+        style={styles.frame}>
+        {box ? (
+          <Animated.View style={[box, imageStyle]}>
+            <Image
+              source={{ uri: photo.uri }}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              transition={150}
+              onLoad={(e) => setLoaded({ id: photo.id, ratio: e.source.width / e.source.height })}
+            />
           </Animated.View>
-        </View>
-      </Animated.View>
+        ) : null}
+      </View>
     </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.xl, overflow: 'hidden' },
+  frame: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
