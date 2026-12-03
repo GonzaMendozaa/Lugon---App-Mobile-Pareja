@@ -8,7 +8,8 @@ const MESSAGES: [RegExp, string][] = [
   [/rate limit|too many requests/i, 'Hubo demasiados intentos. Esperá un rato y probá de nuevo.'],
   [/invalid_code/, 'Ese código no existe o ya venció.'],
   [/couple_full/, 'Ese espacio ya tiene a las dos personas.'],
-  [/already_paired/, 'Esta cuenta ya está en un espacio.'],
+  [/own_code/, 'Ese es tu propio código: se lo tenés que pasar a tu pareja.'],
+  [/already_paired/, 'Tu espacio ya tiene pareja o cosas guardadas, así que no se puede cambiar.'],
   [/could not find the (function|table)|schema cache|does not exist/i, 'Falta preparar la base de datos (ejecutar schema.sql).'],
   [/network|failed to fetch|fetch failed/i, 'No hay conexión. Revisá internet y probá de nuevo.'],
 ];

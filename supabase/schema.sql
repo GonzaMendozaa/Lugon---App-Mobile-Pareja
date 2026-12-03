@@ -175,27 +175,43 @@ begin
   return new_code;
 end $$;
 
-/* Entra al espacio con un código. El código sirve una sola vez. */
+/* Entra al espacio con un código. El código sirve una sola vez.
+   Quien creó un espacio por su cuenta y sigue sin pareja ni contenido puede cambiarse. */
 create or replace function public.join_couple(invite_code text)
 returns uuid language plpgsql security definer set search_path = ''
 as $$
 declare
   target uuid;
   free_slot text;
+  mine uuid := public.my_couple_id();
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
-  if public.my_couple_id() is not null then raise exception 'already_paired'; end if;
+  if mine is not null then
+    -- Bloquea mi invitación: así nadie puede estar entrando a mi espacio mientras lo dejo.
+    perform 1 from public.invites where couple_id = mine for update;
+    if (select count(*) from public.members where couple_id = mine) > 1
+      or exists (select 1 from public.photos where couple_id = mine)
+      or exists (select 1 from public.songs where couple_id = mine)
+      or exists (select 1 from public.dates where couple_id = mine)
+      or exists (select 1 from public.reminders where couple_id = mine)
+      or exists (select 1 from public.note_sections where couple_id = mine)
+      or exists (select 1 from public.notes where couple_id = mine)
+    then raise exception 'already_paired'; end if;
+  end if;
 
   select couple_id into target from public.invites
     where code = upper(trim(invite_code)) and expires_at > now()
     for update;
   if target is null then raise exception 'invalid_code'; end if;
+  if target = mine then raise exception 'own_code'; end if;
 
   select s into free_slot from unnest(array['a', 'b']) as s
     where not exists (select 1 from public.members m where m.couple_id = target and m.slot = s)
     limit 1;
   if free_slot is null then raise exception 'couple_full'; end if;
 
+  -- El espacio propio quedaba vacío: se borra (con su membresía e invitación).
+  if mine is not null then delete from public.couples where id = mine; end if;
   insert into public.members (user_id, couple_id, slot) values (auth.uid(), target, free_slot);
   delete from public.invites where couple_id = target;
   return target;

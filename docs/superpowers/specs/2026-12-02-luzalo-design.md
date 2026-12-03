@@ -72,7 +72,7 @@ Flujo: repo local, luego GitHub (`GonzaMendozaa/Lugon---App-Mobile-Pareja`, remo
 
 ## Datos y sincronización (Supabase)
 
-- **Auth:** email. Quien crea el espacio genera un código de invitación; la otra persona lo ingresa y queda emparejada.
+- **Auth:** email. Quien crea el espacio genera un código de invitación; la otra persona lo ingresa y queda emparejada. Cualquiera de los dos puede crear el espacio desde "Cuenta", y quien lo creó por separado (sin pareja ni contenido en la nube) puede unirse al del otro con su código.
 - **Tablas:** `couples` (incluye `start_date`), `members`, `photos`, `songs`, `dates` (con coordenadas), `reminders`, `notes` (con etiquetas, fijada y checklist). Cada fila lleva `couple_id`.
 - **Seguridad:** RLS para que solo los miembros lean y escriban su espacio.
 - **Fotos:** bucket privado en Storage con URLs firmadas.

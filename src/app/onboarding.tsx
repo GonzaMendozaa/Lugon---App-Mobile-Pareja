@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { TogetherArt } from '@/components/art/tile-art';
-import { Button, Field, Reveal, Screen, Text } from '@/components/ui';
-import { maskDate, maskTime, parseDateTime } from '@/lib/date';
+import { CoupleFields } from '@/components/couple-fields';
+import { Button, Reveal, Screen, Text } from '@/components/ui';
+import { type CoupleForm, emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
 import { useStore } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { radius, space } from '@/theme/tokens';
@@ -12,26 +13,19 @@ import { radius, space } from '@/theme/tokens';
 export default function Onboarding() {
   const { color } = useTheme();
   const setCouple = useStore((s) => s.setCouple);
-  const [nameA, setNameA] = useState('');
-  const [nameB, setNameB] = useState('');
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
+  const [form, setForm] = useState(emptyCoupleForm);
   const [error, setError] = useState('');
 
   /** Edita un campo y limpia el error anterior. */
-  const edit = (setter: (v: string) => void) => (value: string) => {
-    setter(value);
+  const edit = (next: CoupleForm) => {
+    setForm(next);
     setError('');
   };
 
   const submit = () => {
-    const a = nameA.trim();
-    const b = nameB.trim();
-    if (!a || !b) return setError('Escriban los dos nombres.');
-    const start = parseDateTime(date, time || undefined);
-    if (!start) return setError('Ingresá la fecha como DD/MM/AAAA y la hora, si la ponés, como HH:MM.');
-    if (start.getTime() > Date.now()) return setError('La fecha de inicio no puede ser futura.');
-    setCouple({ nameA: a, nameB: b, startDate: start.toISOString() });
+    const result = parseCoupleForm(form);
+    if ('error' in result) return setError(result.error);
+    setCouple(result.couple);
   };
 
   return (
@@ -53,7 +47,7 @@ export default function Onboarding() {
             <TogetherArt />
           </View>
           <Text variant="display" tint="green" numberOfLines={2}>
-            {nameA.trim() || 'Tú'} y {nameB.trim() || 'tu amor'}
+            {form.nameA.trim() || 'Tú'} y {form.nameB.trim() || 'tu amor'}
           </Text>
           <Text variant="label" tint="green">
             Su rincón privado
@@ -62,24 +56,7 @@ export default function Onboarding() {
       </Reveal>
 
       <Reveal index={1} style={{ gap: space.lg, paddingTop: space.xl }}>
-        <Field label="Tu nombre" value={nameA} onChangeText={edit(setNameA)} placeholder="Gonzalo" autoCapitalize="words" />
-        <Field label="Nombre de tu pareja" value={nameB} onChangeText={edit(setNameB)} placeholder="Luana" autoCapitalize="words" />
-        <Field
-          label="Día en que empezaron"
-          value={date}
-          onChangeText={(t) => edit(setDate)(maskDate(t))}
-          placeholder="DD/MM/AAAA"
-          keyboardType="number-pad"
-          maxLength={10}
-        />
-        <Field
-          label="Hora (opcional)"
-          value={time}
-          onChangeText={(t) => edit(setTime)(maskTime(t))}
-          placeholder="HH:MM"
-          keyboardType="number-pad"
-          maxLength={5}
-        />
+        <CoupleFields value={form} onChange={edit} />
         {error ? (
           <Text variant="label" tone="danger" accessibilityRole="alert">
             {error}

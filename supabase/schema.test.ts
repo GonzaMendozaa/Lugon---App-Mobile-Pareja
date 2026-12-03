@@ -100,6 +100,22 @@ describe('schema.sql', () => {
     await expect(as(null, `select public.join_couple('X')`)).rejects.toThrow(/permission denied/);
   });
 
+  it('quien creó un espacio aparte, sin nada, puede unirse al de su pareja', async () => {
+    const [DANI, EVA] = ['00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e'];
+    await db.exec(`insert into auth.users values ('${DANI}'), ('${EVA}')`);
+    const daniCode = await create(DANI);
+    const evaCode = await create(EVA);
+    await expect(as(EVA, `select public.join_couple('${evaCode}')`)).rejects.toThrow(/own_code/);
+
+    await as(EVA, `insert into public.notes (title, by) values ('Mía', 'a')`);
+    await expect(as(EVA, `select public.join_couple('${daniCode}')`)).rejects.toThrow(/already_paired/);
+    await as(EVA, 'delete from public.notes');
+
+    await as(EVA, `select public.join_couple('${daniCode}')`);
+    expect(await as(DANI, 'select slot from public.members order by slot')).toEqual([{ slot: 'a' }, { slot: 'b' }]);
+    expect(await as(EVA, 'select id from public.couples')).toHaveLength(1);
+  });
+
   it('borrar una sección deja sus notas sin sección', async () => {
     const [{ id }] = await as<{ id: string }>(ANA, `insert into public.note_sections (name) values ('Viajes') returning id`);
     await as(ANA, `update public.notes set section_id = '${id}'`);

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
+import { CoupleFields } from '@/components/couple-fields';
 import { Button, Card, Chip, Field, Heading, IconButton, Screen, Text } from '@/components/ui';
 import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, signIn, signOut, signUp } from '@/data/account';
 import { accountError } from '@/lib/account-errors';
+import { emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
 import { goBack } from '@/lib/nav';
 import { useStore } from '@/store/store';
 import { space } from '@/theme/tokens';
@@ -19,6 +21,7 @@ export default function Cuenta() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [mySlot, setMySlot] = useState<'a' | 'b'>('a');
+  const [form, setForm] = useState(emptyCoupleForm);
 
   /** Deja el dispositivo con los nombres y la fecha del espacio compartido. */
   const apply = useCallback((next: AccountState) => {
@@ -62,6 +65,23 @@ export default function Cuenta() {
       if (needsConfirmation) return 'Cuenta creada. Confirmá el correo que te enviamos y después ingresá.';
     });
   };
+
+  /** Crea el espacio con los datos del dispositivo o, si no hay, con los del formulario. */
+  const create = () => {
+    if (local) return void run(() => createSpace(local, mySlot));
+    const result = parseCoupleForm(form);
+    if ('error' in result) return setMessage(result.error);
+    // En el formulario "Tu nombre" va primero: quien lo completa es la persona 'a'.
+    void run(() => createSpace(result.couple, 'a'));
+  };
+
+  const joinCard = (title: string) => (
+    <Card style={{ gap: space.md }}>
+      <Text variant="heading">{title}</Text>
+      <Field label="Código de invitación" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={10} />
+      <Button variant="secondary" label="Unirme" disabled={busy || code.trim().length < 10} onPress={() => run(() => joinSpace(code))} />
+    </Card>
+  );
 
   return (
     <Screen clearTabBar={false}>
@@ -110,24 +130,27 @@ export default function Cuenta() {
             <Text variant="label" tone="muted">
               Entraste como {account.email}
             </Text>
-            {local ? (
-              <Card style={{ gap: space.md }}>
-                <Text variant="heading">Crear su espacio</Text>
-                <Text variant="label" tone="muted">
-                  ¿Quién sos vos?
-                </Text>
-                <View style={{ flexDirection: 'row', gap: space.sm }}>
-                  <Chip label={local.nameA} active={mySlot === 'a'} onPress={() => setMySlot('a')} />
-                  <Chip label={local.nameB} active={mySlot === 'b'} onPress={() => setMySlot('b')} />
-                </View>
-                <Button label="Crear y generar código" icon="heart-outline" disabled={busy} onPress={() => run(() => createSpace(local, mySlot))} />
-              </Card>
-            ) : null}
+            <Text variant="label" tone="muted">
+              Uno de los dos crea el espacio y le pasa el código al otro.
+            </Text>
             <Card style={{ gap: space.md }}>
-              <Text variant="heading">Tengo un código</Text>
-              <Field label="Código de invitación" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={10} />
-              <Button variant="secondary" label="Unirme" disabled={busy || code.trim().length < 10} onPress={() => run(() => joinSpace(code))} />
+              <Text variant="heading">Crear su espacio</Text>
+              {local ? (
+                <>
+                  <Text variant="label" tone="muted">
+                    ¿Quién sos vos?
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: space.sm }}>
+                    <Chip label={local.nameA} active={mySlot === 'a'} onPress={() => setMySlot('a')} />
+                    <Chip label={local.nameB} active={mySlot === 'b'} onPress={() => setMySlot('b')} />
+                  </View>
+                </>
+              ) : (
+                <CoupleFields value={form} onChange={setForm} />
+              )}
+              <Button label="Crear y generar código" icon="heart-outline" disabled={busy} onPress={create} />
             </Card>
+            {joinCard('Tengo un código')}
             <Button variant="ghost" label="Cerrar sesión" disabled={busy} onPress={() => run(signOut)} />
           </>
         ) : (
@@ -171,6 +194,8 @@ export default function Cuenta() {
                 )}
               </Card>
             ) : null}
+
+            {!account.space.partnerJoined ? joinCard('¿Tu pareja ya creó el espacio?') : null}
 
             <Text variant="caption" tone="muted">
               Por ahora las fotos, notas y citas siguen guardadas en cada dispositivo. Compartirlas es el próximo paso.
