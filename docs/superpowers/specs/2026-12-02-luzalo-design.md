@@ -1,91 +1,105 @@
 # Luzalo: diseño
 
-App privada para dos personas (Gonzalo y Luana) que reúne las funciones de pareja en un solo lugar. Móvil primero (Android e iOS), con adaptación web desde el mismo código.
+App privada para dos personas (Gonzalo y Luana) que reúne las funciones de pareja en un solo lugar. Móvil primero (Android e iOS), con adaptación web desde el mismo código, desplegada en Netlify.
 
 ## Alcance
 
 Seis módulos:
 
-1. **Inicio:** contador de tiempo juntos, próxima cita y próximos recordatorios.
-2. **Fotos:** guardar fotos con pie de foto y autor.
-3. **Música:** guardar canciones compartidas por enlace (Spotify, YouTube, Apple Music, etc.) con una nota.
-4. **Citas:** citas con fecha, hora, nombre del lugar, dirección y ubicación; botón para abrir el mapa.
-5. **Recordatorios:** con fecha y hora, notificación local en móvil, marcar como hechos.
-6. **Notas:** blocs de notas compartidos y editables por ambos.
+1. **Inicio:** contador de tiempo juntos sobre la última foto, próxima cita y recordatorios de hoy.
+2. **Fotos:** momentos con foto, pie, autor y fecha; vista de recuerdos en mosaico.
+3. **Música:** canciones compartidas con búsqueda en Spotify, portada, nota y quién la eligió.
+4. **Citas:** calendario semanal, mapa con lugares guardados, detalle con ruta y cuenta regresiva.
+5. **Notas:** blocs compartidos con búsqueda, etiquetas, nota fijada, checklists y edición en vivo.
+6. **Recordatorios:** grupos por día, casillas, notificación en móvil.
 
 El contador usa una fecha de inicio que se define al crear el espacio y que ambos ven igual.
 
-Fuera de alcance por ahora: chat, videollamadas, más de dos personas y modo oscuro.
+### Metas posteriores (fuera de la primera entrega)
+
+- **Modo oscuro** completo. Se diseña para que sea agregable sin rehacer pantallas (ver Tokens).
+- **Widget de pantalla de inicio** estilo Locket con la última foto. Requiere build nativo propio (no funciona en Expo Go) y trabajo específico en iOS.
+- Chat, videollamadas y más de dos personas.
 
 ## Plataforma y stack
 
-- Expo (SDK 58) + React Native + Expo Router, TypeScript.
-- Un solo código para Android, iOS y web. La web usa `output: single` con ancho máximo de contenido.
-- Estado cliente: Zustand. Persistencia local: AsyncStorage (hasta conectar la nube y como caché).
-- Fuentes por `@expo-google-fonts`.
+- Expo (SDK 58) + React Native + Expo Router, TypeScript. Un solo código para Android, iOS y web.
+- Estado cliente: Zustand. Persistencia local: AsyncStorage (caché).
+- Animación: Reanimated y gestos nativos.
+- Web: `output: single`, ancho máximo de contenido, misma navegación.
+
+## Dirección visual: modo claro, inmersivo y colorido
+
+Referencias, usadas solo como inspiración de lógica y sensación: Locket (la foto es protagonista), Spotify (el color de la pantalla sale del contenido, reproductor mini) y Evernote (superficies de papel, color pastel, etiquetas tipo marcador). mimogift.store se usó solo para entender qué funciones buscan; no se reutiliza su estilo.
+
+La app es **un solo modo a la vez**: toda clara o toda oscura. La primera entrega es solo clara.
+
+- **Base:** fondo hueso `#FAF8F3`, tarjetas blancas con borde fino `#E6E2D8`, tinta `#1C1C1A`, texto secundario `#77746C`.
+- **Acento:** salvia profundo `#3F5B4B` en controles y el botón central.
+- **Pasteles de color:** amarillo `#FFE27A`, verde `#BDEBC0`, lila `#D7C8FF`, durazno `#FFC9A8`. Se usan para citas, notas, etiquetas, casillas y estados; el fondo de Música toma un tono pastel de la portada.
+- **Foto protagonista:** marcos muy redondeados, a gran tamaño en Inicio y Fotos.
+- **Navegación:** barra flotante blanca tipo píldora con cinco destinos (Inicio, Música, Fotos, Citas, Notas) y un botón "+" central que abre el flujo de captura (foto, nota, recordatorio, cita). Recordatorios se abre desde Inicio y desde el "+".
+- **Tipografía:** serif para títulos y cifras grandes, sans moderna para interfaz. La pareja exacta se decide en la Fase 1 probándola en pantalla (pendiente).
+- **Interacciones:** transición compartida de la foto al abrirla, gestos y resortes, entradas escalonadas, feedback en cada control. Todo respeta "reducir movimiento".
+- **Mockups aprobados** (en conversación): Inicio, Música, Fotos, Citas (lista y detalle), Notas (lista y editor) y Recordatorios.
+
+### Tokens
+
+Todo color y tipografía se consume desde tokens semánticos (`background`, `surface`, `ink`, `ink-muted`, `border`, `accent`, `tint-yellow|green|lilac|peach`). Ninguna pantalla usa hex directo. El modo oscuro posterior es un segundo juego de valores para los mismos tokens.
+
+## Detalle por módulo
+
+- **Citas:** tira de calendario semanal con puntos en días con cita; mapa con lugares guardados; detalle con ruta dibujada, "Cómo llegar" (abre la app de mapas), campana de recordatorio, nota del otro y quiénes van; cuenta regresiva. Mapa dentro de la app: `react-native-maps` en móvil y una solución web (Leaflet/MapLibre) con la misma interfaz; la elección final se valida en la Fase 3.
+- **Notas:** búsqueda, filtros por etiqueta, masonry de colores pastel, nota fijada, checklists dentro de las notas, marca de quién editó, editor con barra (negrita, checklist, resaltador, foto, recordatorio) y presencia en vivo ("Luana está escribiendo").
+- **Música:** búsqueda de canciones por la API de Spotify con portada y artista; reproducir se abre en Spotify (y en web puede usarse el reproductor embebido). El fondo de la pantalla toma el color de la portada. Nota: Spotify restringió las vistas previas de 30 s para apps nuevas; se verifica al implementar y, si no están, no se promete reproducción dentro de Luzalo.
+- **Fotos:** captura o galería, pie de foto, autor, mosaico, vista grande con transición compartida.
+- **Recordatorios:** grupos Hoy / Mañana / después, casillas con color, notificación local en móvil; en web se avisa que no hay notificaciones.
 
 ## Repositorio y despliegue (GitHub + Netlify)
 
-Flujo: repo local, luego GitHub (respaldo y fuente de verdad), luego Netlify conectado al repo de GitHub, con deploy automático en cada push a `main`.
+Flujo: repo local, luego GitHub (`GonzaMendozaa/Lugon---App-Mobile-Pareja`, remoto ya configurado), luego Netlify conectado a ese repo con deploy automático en cada push a `main`. Hecho en la Fase 0: `netlify.toml`, `.env.example`, `robots.txt`, `noindex`, README.
 
-- **Build web:** `npx expo export --platform web` genera un sitio estático SPA en `dist/`. Por eso `app.json` usa `web.output: "single"`.
-- **`netlify.toml`** en la raíz:
-  - `build.command = "npx expo export --platform web"`, `publish = "dist"`.
-  - Versión de Node fijada (`NODE_VERSION`).
-  - Redirect SPA `/*` a `/index.html` con status 200, para que las rutas de Expo Router funcionen al recargar.
-  - Cabeceras de caché largas para `/_expo/static/*` y sin caché para `index.html`.
-- **Variables de entorno:** `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` se cargan en el panel de Netlify y en un `.env` local ignorado por git. Se commitea un `.env.example` sin valores. La clave `anon` es pública por diseño; la seguridad la dan las reglas RLS, y la `service_role` nunca entra al repo ni al cliente.
-- **Auth en web:** la URL de Netlify se agrega a las "Redirect URLs" y "Site URL" de Supabase.
-- **Compatibilidad web de cada módulo:** todo lo que se use debe funcionar en navegador o degradar sin romper. Notificaciones locales solo en móvil (en web se avisa que no están disponibles); selector de fotos y ubicación usan sus versiones web; mapas por enlace.
-- **Privacidad:** el sitio es público en internet pero no muestra nada sin sesión. Se agrega `noindex` y `robots.txt` restrictivo.
-- **Pre-GitHub:** `.gitignore` cubre `node_modules`, `dist`, `.expo`, `.env*` (salvo `.env.example`) y `.claude`/`.impeccable` locales. El repo puede ser privado; Netlify lo lee igual.
-- **Móvil:** los builds de Android/iOS salen por EAS, aparte de Netlify, desde el mismo repo.
-
-## Diseño visual (propio, editorial cálido)
-
-La referencia de mimogift.store se usó solo para entender la lógica funcional. Su paleta y composición no se reutilizan.
-
-- **Base:** fondo hueso, texto casi negro cálido, texto secundario gris cálido. Sin gradientes, sin sombras en reposo, sin emojis.
-- **Acento único:** un solo color propio (candidatos: verde salvia profundo o terracota apagado). Se decide con mockups antes de implementar la UI.
-- **Tipografía:** serif editorial grande para títulos y cifras (por ejemplo Newsreader) y sans limpia para texto (por ejemplo Geist o DM Sans). Sin Inter.
-- **Superficies:** tarjetas planas con borde fino y radio de 8 a 12 px. Botón primario oscuro y rectangular. Tags en pastel suave.
-- **Contador:** protagonista de Inicio. Días en serif grande; debajo años, meses y días; sin cajas ni brillos.
-- **Movimiento:** entradas con opacidad y desplazamiento corto; se respeta "reducir movimiento".
-- **Navegación:** cinco pestañas (Inicio, Fotos, Música, Citas, Notas). Recordatorios se abre desde Inicio.
+- **Build web:** `npx expo export --platform web` genera un sitio estático SPA en `dist/`.
+- **Variables:** `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` en Netlify y en `.env` local ignorado. La clave `anon` es pública por diseño; la seguridad la dan las reglas RLS. La `service_role` y el secreto de Spotify nunca entran al repo ni al cliente.
+- **Spotify:** la búsqueda necesita el Client Secret, que no puede ir en la app. Se usa una función del lado servidor (Netlify Function o Supabase Edge Function) que pide el token y consulta la API, y la app solo llama a esa función.
+- **Auth en web:** la URL de Netlify se agrega en "Site URL" y "Redirect URLs" de Supabase.
+- **Privacidad:** sitio público pero sin contenido sin sesión; `noindex`.
+- **Móvil:** builds de Android/iOS por EAS, aparte de Netlify, desde el mismo repo.
 
 ## Datos y sincronización (Supabase)
 
-- **Auth:** cada persona entra con email. Quien crea el espacio genera un código de invitación; la otra lo ingresa y queda emparejada.
-- **Tablas:** `couples` (incluye `start_date`), `members`, `photos`, `songs`, `dates`, `reminders`, `notes`. Cada fila lleva `couple_id`.
-- **Seguridad:** RLS para que solo los miembros de la pareja lean y escriban sus filas.
-- **Fotos:** bucket privado de Supabase Storage con URLs firmadas.
-- **Tiempo real:** suscripción a cambios para que el otro vea ediciones al instante.
-- **Capa de datos:** la UI consume una interfaz de repositorio. Primero hay una implementación local; luego se agrega la de Supabase sin tocar las pantallas.
-- **Credenciales:** las crea el usuario en su cuenta de Supabase; van en variables de entorno, nunca en el repositorio.
+- **Auth:** email. Quien crea el espacio genera un código de invitación; la otra persona lo ingresa y queda emparejada.
+- **Tablas:** `couples` (incluye `start_date`), `members`, `photos`, `songs`, `dates` (con coordenadas), `reminders`, `notes` (con etiquetas, fijada y checklist). Cada fila lleva `couple_id`.
+- **Seguridad:** RLS para que solo los miembros lean y escriban su espacio.
+- **Fotos:** bucket privado en Storage con URLs firmadas.
+- **Tiempo real:** suscripción a cambios y presencia para notas ("está escribiendo") y para ver novedades al instante.
+- **Capa de datos:** la UI consume una interfaz de repositorio; primero implementación local, luego la de Supabase sin tocar pantallas.
 
 ## Estado actual del código
 
-Hecho y que se conserva (no depende del diseño): proyecto Expo, store local con los modelos de datos, utilidades de fechas, enlaces, notificaciones locales y copia de fotos.
+Hecho (Fase 0, ya en GitHub): proyecto Expo, store local con modelos, utilidades de fechas, enlaces, notificaciones y copia de fotos, configuración de Netlify y pantalla neutra.
 
-A rehacer con el diseño nuevo: `src/constants/theme.ts`, `src/components/ui.tsx`, `src/app/_layout.tsx`, `src/app/onboarding.tsx`, `src/app/(tabs)/*`.
+A construir: tema por tokens, componentes, navegación y los seis módulos.
 
 ## Orden de construcción
 
-0. Higiene del repo y deploy base: `.gitignore`, `.env.example`, `netlify.toml`, README, primer `expo export` web exitoso, push a GitHub y conexión con Netlify (sitio vacío funcionando antes de seguir).
-1. Sistema de diseño (tema, fuentes, componentes) y mockups de Inicio para elegir la paleta.
-2. Onboarding, contador y navegación.
-3. Fotos, Música, Citas, Recordatorios y Notas sobre la capa local.
-4. Supabase: esquema SQL, auth, emparejado, sync, fotos en la nube.
-5. Notificaciones y build para celulares (EAS). El despliegue web ya corre desde el paso 0.
+0. Hecho: higiene del repo y deploy base.
+1. Sistema de diseño (tokens, fuentes, componentes, barra flotante y "+", animaciones base).
+2. Onboarding, contador e Inicio.
+3. Fotos, Música (sin Spotify aún), Citas, Notas y Recordatorios sobre la capa local.
+4. Supabase: esquema, auth, emparejado, sync, presencia, fotos en la nube.
+5. Spotify (función servidor + búsqueda), mapa, notificaciones y builds de móvil (EAS).
+6. Metas posteriores: modo oscuro y widget.
 
 ## Verificación
 
 - `npx tsc --noEmit` y `npx expo lint` sin errores en cada paso.
-- Revisión visual en web (navegador) y en móvil (Expo Go o emulador).
+- Revisión visual en web a 390 y 1280 px y en móvil (Expo Go o emulador).
 - Prueba de sincronización con dos sesiones una vez conectado Supabase.
-- `npx expo export --platform web` termina sin errores y el `dist/` resultante se sirve bien con recarga en rutas internas, antes de cada push a `main`.
+- `npx expo export --platform web` sin errores antes de cada push a `main`.
 
 ## Decisiones abiertas
 
-- Color de acento final y pareja tipográfica (se resuelven con mockups en el paso 1).
-- Nombre definitivo: se usa "Luzalo"; cambiarlo implica `app.json`, el esquema de enlaces y la carpeta.
+- Pareja tipográfica final (Fase 1).
+- Solución de mapa para web y viabilidad de vistas previas de Spotify (Fases 3 y 5).
+- Nombre definitivo: se queda "Luzalo".

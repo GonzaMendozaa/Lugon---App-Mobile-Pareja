@@ -2,67 +2,69 @@
 
 Spec: `docs/superpowers/specs/2026-12-02-luzalo-design.md`. Cada fase termina con `npx tsc --noEmit`, `npx expo lint` y `npx expo export --platform web` sin errores, y un commit.
 
-## Fase 0: repo y deploy base
+## Fase 0: repo y deploy base (hecha en código)
 
-**Objetivo:** un sitio vacío de Luzalo desplegado en Netlify desde GitHub antes de construir nada más.
+- [x] `.gitignore`, `.env.example`, `netlify.toml`, `robots.txt`, `noindex`, README, pantalla neutra.
+- [x] Push a GitHub.
+- [ ] Conectar el repo en Netlify (lo hace el usuario) y verificar que abre y que recargar en una ruta interna funciona.
 
-- [ ] 0.1 Revisar `.gitignore`: agregar `dist`, `.env*` con excepción `!.env.example`, `.claude`, `.impeccable`.
-- [ ] 0.2 Crear `.env.example` con `EXPO_PUBLIC_SUPABASE_URL=` y `EXPO_PUBLIC_SUPABASE_ANON_KEY=` (sin valores).
-- [ ] 0.3 Crear `netlify.toml`: build `npx expo export --platform web`, publish `dist`, `NODE_VERSION`, redirect SPA `/*` a `/index.html` 200, cabeceras de caché.
-- [ ] 0.4 Agregar `public/robots.txt` (`Disallow: /`) y `noindex` en el HTML raíz (`src/app/+html.tsx`).
-- [ ] 0.5 Reescribir `README.md` (qué es, cómo correr, variables, deploy).
-- [ ] 0.6 Dejar compilable: reemplazar temporalmente pantallas con visuales de Mimo por una pantalla mínima neutra; correr `expo export --platform web` y servir `dist/` con recarga en una ruta interna.
-- [ ] 0.7 Commit; el usuario crea el repo en GitHub (privado) y se hace `git remote add origin` + `git push -u origin main`.
-- [ ] 0.8 El usuario conecta el repo en Netlify (New site from Git); verificar que el deploy abre.
+## Fase 1: sistema de diseño (modo claro, con tokens)
 
-## Fase 1: sistema de diseño
+- [ ] 1.1 Definir pareja tipográfica probándola en pantalla (serif para títulos/cifras, sans para interfaz) y cargarla con `@expo-google-fonts`.
+- [ ] 1.2 `src/theme/tokens.ts`: tokens semánticos (`background`, `surface`, `ink`, `ink-muted`, `border`, `accent`, `tint-*`) con juego "light" y estructura lista para "dark". `useTheme()`; ningún hex fuera de este archivo.
+- [ ] 1.3 Componentes base: `Screen`, `Heading`, `Card`, `Button`, `IconButton`, `Field`, `Chip`, `Tag`, `Sheet`, `Empty`, `Avatar`.
+- [ ] 1.4 Barra flotante tipo píldora con botón "+" central y menú de captura (foto, nota, recordatorio, cita).
+- [ ] 1.5 Base de movimiento: entradas escalonadas, resortes, feedback de presión, `useReducedMotion`.
+- [ ] 1.6 Revisión visual contra los mockups aprobados.
 
-**Objetivo:** tema y componentes propios, con paleta decidida por el usuario.
+## Fase 2: onboarding, contador e Inicio
 
-- [ ] 1.1 Mockup HTML de Inicio con 2 o 3 opciones de paleta y pareja tipográfica; el usuario elige una.
-- [ ] 1.2 `src/constants/theme.ts`: colores (fondo hueso, tinta, secundario, borde, acento elegido, pasteles), escala tipográfica, radios, espaciados.
-- [ ] 1.3 Fuentes: instalar el serif y el sans elegidos con `@expo-google-fonts`; cargarlas en `_layout.tsx`.
-- [ ] 1.4 `src/components/ui/`: `Screen`, `Heading`, `Card`, `Button` (primario oscuro rectangular, secundario), `Field`, `Tag`, `Sheet`, `Empty`, `IconButton` con un set de iconos de trazo constante.
-- [ ] 1.5 Entradas con opacidad y desplazamiento corto vía Reanimated, respetando "reducir movimiento".
-
-## Fase 2: onboarding, contador, navegación
-
-- [ ] 2.1 `onboarding.tsx` con diseño nuevo: nombres, fecha (y hora opcional) de inicio, validación.
-- [ ] 2.2 `(tabs)/_layout.tsx`: cinco pestañas con el estilo nuevo; en web, ancho máximo y barra adaptada.
-- [ ] 2.3 `(tabs)/index.tsx`: contador con días en serif, desglose y reloj en vivo; próxima cita; próximos recordatorios.
-- [ ] 2.4 Prueba de `timeTogether` con casos de borde (mismo día, cambio de mes, bisiesto, fecha futura bloqueada).
+- [ ] 2.1 Onboarding: nombres, fecha (y hora) de inicio, validación.
+- [ ] 2.2 Inicio: marco de foto protagonista con contador encima, desglose, reloj en vivo, próxima cita y recordatorios de hoy.
+- [ ] 2.3 Pruebas de `timeTogether` (mismo día, cambio de mes, bisiesto, futura bloqueada).
 
 ## Fase 3: módulos sobre la capa local
 
 Cada pantalla usa la interfaz de repositorio, no el store directamente.
 
-- [ ] 3.0 Definir `src/data/repository.ts` (interfaz por entidad) y `src/data/local.ts` (implementación con el store actual).
-- [ ] 3.1 Fotos: cuadrícula editorial, agregar varias, pie de foto, ver grande, borrar.
-- [ ] 3.2 Música: agregar enlace, detectar plataforma, abrir enlace, nota y autor.
-- [ ] 3.3 Citas: crear/editar, ubicación actual opcional, "cómo llegar" por enlace de mapa.
-- [ ] 3.4 Recordatorios: pantalla propia, notificación local en móvil, aviso en web, marcar hecho.
-- [ ] 3.5 Notas: lista y editor, autosave, autor.
-- [ ] 3.6 Revisar en web (navegador) a 390 y 1280 px y en móvil con Expo Go.
+- [ ] 3.0 `src/data/repository.ts` (interfaz por entidad) y `src/data/local.ts`.
+- [ ] 3.1 Fotos: captura/galería, mosaico, vista grande con transición compartida, pie y autor.
+- [ ] 3.2 Música: guardar canción (enlace o manual por ahora), portada, nota, autor; fondo teñido por el color de la portada.
+- [ ] 3.3 Citas: calendario semanal, lista, detalle con cuenta regresiva y nota, ubicación, "Cómo llegar". Elegir y probar solución de mapa móvil + web.
+- [ ] 3.4 Notas: masonry, búsqueda, etiquetas, fijada, checklists, editor con barra.
+- [ ] 3.5 Recordatorios: grupos por día, casillas, notificación local en móvil, aviso en web.
+- [ ] 3.6 Revisión en web (390 y 1280 px) y en móvil.
 
 ## Fase 4: Supabase
 
-- [ ] 4.1 El usuario crea el proyecto en Supabase y pasa URL y clave `anon` (van a `.env` y a Netlify, no al chat ni al repo).
-- [ ] 4.2 `supabase/schema.sql`: tablas `couples`, `members`, `photos`, `songs`, `dates`, `reminders`, `notes`, bucket de fotos, políticas RLS por `couple_id`.
-- [ ] 4.3 Auth por email; pantalla de acceso con el diseño nuevo.
-- [ ] 4.4 Emparejado: generar y canjear código de invitación; pasar `start_date` al crear la pareja.
-- [ ] 4.5 `src/data/supabase.ts`: implementación del repositorio con tiempo real; fotos a Storage con URLs firmadas; caché local.
-- [ ] 4.6 Configurar "Site URL" y "Redirect URLs" con la URL de Netlify.
-- [ ] 4.7 Prueba con dos sesiones (dos navegadores o navegador + móvil).
+- [ ] 4.1 El usuario crea el proyecto y pasa URL y clave `anon` (a `.env` y a Netlify, nunca al chat ni al repo).
+- [ ] 4.2 `supabase/schema.sql`: tablas, bucket de fotos y políticas RLS por `couple_id`.
+- [ ] 4.3 Auth por email y pantalla de acceso.
+- [ ] 4.4 Emparejado con código de invitación; `start_date` en `couples`.
+- [ ] 4.5 `src/data/supabase.ts`: repositorio con tiempo real y fotos en Storage; caché local.
+- [ ] 4.6 Presencia y edición compartida de notas ("está escribiendo").
+- [ ] 4.7 Configurar "Site URL" y "Redirect URLs" con la URL de Netlify.
+- [ ] 4.8 Prueba con dos sesiones.
 
-## Fase 5: móvil y cierre
+## Fase 5: Spotify, mapa, notificaciones y móvil
 
-- [ ] 5.1 Iconos y splash propios; `app.json` final (nombres, paquete, permisos).
-- [ ] 5.2 EAS: `eas.json`, build de preview Android (APK) para instalar; iOS si hay cuenta de desarrollador.
-- [ ] 5.3 Notificaciones locales verificadas en dispositivo real.
-- [ ] 5.4 Revisión final de accesibilidad, contraste y estados vacíos.
+- [ ] 5.1 El usuario crea una app en el dashboard de Spotify; el Client ID y el Secret van solo como variables de la función servidor.
+- [ ] 5.2 Función servidor (Netlify Function o Supabase Edge Function) que obtiene el token y busca canciones.
+- [ ] 5.3 Búsqueda en Música con portada y artista; abrir en Spotify; reproductor embebido en web. Verificar si hay vistas previas disponibles antes de prometerlas.
+- [ ] 5.4 Mapa dentro de la app en Citas (móvil y web) con lugares guardados y ruta.
+- [ ] 5.5 Notificaciones locales verificadas en dispositivo real.
+- [ ] 5.6 Iconos y splash propios; `app.json` final; EAS con build de preview Android; iOS si hay cuenta de desarrollador.
+- [ ] 5.7 Revisión final de accesibilidad, contraste y estados vacíos.
+
+## Fase 6: metas posteriores
+
+- [ ] 6.1 Modo oscuro: segundo juego de valores para los tokens, selector (sistema/claro/oscuro) y revisión de todas las pantallas.
+- [ ] 6.2 Widget de pantalla de inicio con la última foto (build nativo propio; Android primero, iOS con cuenta de desarrollador).
 
 ## Riesgos conocidos
 
-- Las URIs de fotos en web son temporales hasta que existan en Storage (fase 4); antes de eso las fotos web no son confiables.
+- Las URIs de fotos en web son temporales hasta que existan en Storage (Fase 4).
 - Notificaciones locales no existen en web; los recordatorios se muestran dentro de la app.
+- Spotify restringió las vistas previas de 30 s en apps nuevas; la reproducción completa se abre en Spotify.
+- Mapas: `react-native-maps` en Android requiere clave de Google Maps; se evalúa alternativa en la Fase 3.
 - Sin cuenta de Apple Developer no hay build iOS instalable; Android y web sí.
