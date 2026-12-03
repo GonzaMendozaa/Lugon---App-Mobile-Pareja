@@ -3,14 +3,15 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { HomeHero } from '@/components/home-hero';
+import { HomeTile } from '@/components/home-tile';
 import { ReminderRow } from '@/components/reminder-row';
-import { Button, Card, Icon, PressableScale, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
+import { Button, Card, Icon, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
 import { useReminders } from '@/data';
 import { formatLong, formatShort } from '@/lib/date';
 import { useMinuteClock } from '@/lib/use-clock';
 import { useStore } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 
 const isSameDay = (iso: string, ms: number) => new Date(iso).toDateString() === new Date(ms).toDateString();
 
@@ -40,7 +41,7 @@ export default function Home() {
   );
 
   if (!couple) return null;
-  const latestPhoto = photos[0];
+  // Las tres fotos más nuevas visten las tres tarjetas: la última va en el contador.
 
   return (
     <Screen>
@@ -54,40 +55,30 @@ export default function Home() {
       </Reveal>
 
       <Reveal index={1}>
-        <HomeHero startDate={couple.startDate} photo={latestPhoto} />
+        <HomeHero startDate={couple.startDate} photo={photos[0]} />
       </Reveal>
 
       <Reveal index={2} style={{ flexDirection: 'row', gap: space.md, marginTop: space.md }}>
-        <PressableScale
-          accessibilityRole="button"
+        <HomeTile
+          icon="calendar"
+          tint="yellow"
+          photo={photos[1]}
+          label="Próxima cita"
+          value={nextDate ? `${new Date(nextDate.when).getDate()} ${MONTHS[new Date(nextDate.when).getMonth()]}` : 'Sin planes'}
+          caption={nextDate ? nextDate.title : 'Planeen algo'}
           accessibilityLabel="Ir a citas"
           onPress={() => router.push('/citas')}
-          style={{ flex: 1, backgroundColor: color.tint.yellow.bg, borderRadius: radius.lg, padding: space.lg, gap: 4, minHeight: 112 }}>
-          <Text variant="label" tint="yellow">
-            Próxima cita
-          </Text>
-          <Text variant="title" tint="yellow" numberOfLines={2}>
-            {nextDate ? new Date(nextDate.when).getDate() + ' ' + MONTHS[new Date(nextDate.when).getMonth()] : 'Sin planes'}
-          </Text>
-          <Text variant="caption" tint="yellow" numberOfLines={1}>
-            {nextDate ? nextDate.title : 'Planeen algo'}
-          </Text>
-        </PressableScale>
-        <PressableScale
-          accessibilityRole="button"
+        />
+        <HomeTile
+          icon="notifications"
+          tint="lilac"
+          photo={photos[2]}
+          label="Hoy"
+          value={String(todayReminders.length)}
+          caption={todayReminders.length === 1 ? 'recordatorio' : 'recordatorios'}
           accessibilityLabel="Ir a recordatorios"
           onPress={() => router.push('/recordatorios')}
-          style={{ flex: 1, backgroundColor: color.tint.lilac.bg, borderRadius: radius.lg, padding: space.lg, gap: 4, minHeight: 112 }}>
-          <Text variant="label" tint="lilac">
-            Hoy
-          </Text>
-          <Text variant="title" tint="lilac">
-            {todayReminders.length}
-          </Text>
-          <Text variant="caption" tint="lilac">
-            {todayReminders.length === 1 ? 'recordatorio' : 'recordatorios'}
-          </Text>
-        </PressableScale>
+        />
       </Reveal>
 
       {nextDate ? (

@@ -58,6 +58,14 @@ export const lightTheme: Theme = {
   },
 };
 
+/** Texto y velos sobre fotos: iguales en cualquier tema. */
+export const onPhoto = {
+  ink: '#FFFFFF',
+  scrim: 'rgba(0,0,0,0.32)',
+  /** Para texto chico */
+  scrimStrong: 'rgba(0,0,0,0.45)',
+} as const;
+
 export const font = {
   display: 'InstrumentSerif_400Regular',
   displayItalic: 'InstrumentSerif_400Regular_Italic',

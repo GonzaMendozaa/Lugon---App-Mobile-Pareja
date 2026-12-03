@@ -3,11 +3,12 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { IconBadge } from '@/components/home-tile';
 import { PressableScale, Tag, Text } from '@/components/ui';
 import { plural, timeTogether } from '@/lib/date';
 import { type Photo } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
-import { radius, space } from '@/theme/tokens';
+import { onPhoto, radius, space } from '@/theme/tokens';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -26,8 +27,7 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
   const now = useNow();
   const t = useMemo(() => timeTogether(startDate, now), [startDate, now]);
 
-  const onPhoto = !!photo;
-  const fg = onPhoto ? '#FFFFFF' : color.tint.green.ink;
+  const fg = photo ? onPhoto.ink : color.tint.green.ink;
 
   const detail = [
     t.years > 0 && `${t.years} ${plural(t.years, 'año', 'años')}`,
@@ -47,11 +47,14 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
       {photo ? (
         <>
           <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-          <View style={styles.scrim} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: onPhoto.scrim }]} />
         </>
       ) : null}
 
-      <View style={styles.top}>{photo ? <Tag label="Último momento" tint="yellow" /> : null}</View>
+      <View style={styles.top}>
+        <IconBadge icon="heart" tint="green" onTint={!photo} />
+        {photo ? <Tag label="Último momento" tint="yellow" /> : null}
+      </View>
 
       <View style={{ gap: 2 }}>
         <Text variant="hero" style={{ color: fg }} accessibilityLabel={`${t.totalDays} días`}>
@@ -79,6 +82,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     overflow: 'hidden',
   },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.32)' },
-  top: { alignItems: 'flex-end', minHeight: 24 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

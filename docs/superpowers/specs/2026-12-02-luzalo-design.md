@@ -6,7 +6,7 @@ App privada para dos personas (Gonzalo y Luana) que reúne las funciones de pare
 
 Seis módulos:
 
-1. **Inicio:** contador de tiempo juntos sobre la última foto, próxima cita y recordatorios de hoy.
+1. **Inicio:** contador de tiempo juntos sobre la última foto, próxima cita y recordatorios de hoy. Las tres tarjetas usan de fondo las tres fotos más nuevas (contador, cita, recordatorios), cada una con su ícono; sin foto, su color.
 2. **Fotos:** momentos con foto, pie, autor y fecha; vista de recuerdos en mosaico.
 3. **Música:** canciones compartidas con búsqueda en Spotify, portada, nota y quién la eligió.
 4. **Citas:** calendario semanal, mapa con lugares guardados, detalle con ruta y cuenta regresiva.
