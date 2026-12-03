@@ -132,14 +132,14 @@ export function PhotoViewer({ photo, hasPrevious, hasNext, onStep }: Props) {
     maxPointers: 1,
     onActivate: () => {
       'worklet';
-      startX.set(x.value);
-      startY.set(y.value);
+      startX.set(x.get());
+      startY.set(y.get());
     },
     onUpdate: (e) => {
       'worklet';
-      if (scale.value > 1) {
-        x.set(clamp(startX.value + e.translationX, boxW.value, frameW.value, scale.value));
-        y.set(clamp(startY.value + e.translationY, boxH.value, frameH.value, scale.value));
+      if (scale.get() > 1) {
+        x.set(clamp(startX.get() + e.translationX, boxW.get(), frameW.get(), scale.get()));
+        y.set(clamp(startY.get() + e.translationY, boxH.get(), frameH.get(), scale.get()));
         return;
       }
       const blocked = (e.translationX > 0 && !hasPrevious) || (e.translationX < 0 && !hasNext);
@@ -147,12 +147,12 @@ export function PhotoViewer({ photo, hasPrevious, hasNext, onStep }: Props) {
     },
     onDeactivate: (e) => {
       'worklet';
-      if (scale.value > 1) return;
+      if (scale.get() > 1) return;
       const direction = e.translationX < 0 ? 1 : -1;
       const allowed = direction === 1 ? hasNext : hasPrevious;
       if (!e.canceled && allowed && Math.abs(e.translationX) > SWIPE_DISTANCE) {
         // La nueva foto entra desde el lado contrario.
-        slide.set(direction * frameW.value * 0.6);
+        slide.set(direction * frameW.get() * 0.6);
         scheduleOnRN(step, direction);
       }
       slide.set(withSpring(0, motion.spring));
@@ -162,19 +162,19 @@ export function PhotoViewer({ photo, hasPrevious, hasNext, onStep }: Props) {
   const pinch = usePinchGesture({
     onActivate: () => {
       'worklet';
-      startScale.set(scale.value);
+      startScale.set(scale.get());
     },
     onUpdate: (e) => {
       'worklet';
-      const next = Math.min(MAX_ZOOM, Math.max(1, startScale.value * e.scale));
+      const next = Math.min(MAX_ZOOM, Math.max(1, startScale.get() * e.scale));
       scale.set(next);
-      x.set(clamp(x.value, boxW.value, frameW.value, next));
-      y.set(clamp(y.value, boxH.value, frameH.value, next));
+      x.set(clamp(x.get(), boxW.get(), frameW.get(), next));
+      y.set(clamp(y.get(), boxH.get(), frameH.get(), next));
     },
     onDeactivate: () => {
       'worklet';
-      if (scale.value < 1.05) resetZoom();
-      scheduleOnRN(settleZoom, scale.value < 1.05 ? 1 : scale.value);
+      if (scale.get() < 1.05) resetZoom();
+      scheduleOnRN(settleZoom, scale.get() < 1.05 ? 1 : scale.get());
     },
   });
 
@@ -185,7 +185,7 @@ export function PhotoViewer({ photo, hasPrevious, hasNext, onStep }: Props) {
     onDeactivate: (e) => {
       'worklet';
       if (e.canceled) return;
-      if (scale.value > 1) {
+      if (scale.get() > 1) {
         resetZoom();
         scheduleOnRN(settleZoom, 1);
       } else {
@@ -199,10 +199,10 @@ export function PhotoViewer({ photo, hasPrevious, hasNext, onStep }: Props) {
 
   const imageStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: growX.value + x.value + slide.value },
-      { translateY: growY.value + y.value },
-      { scaleX: growW.value * scale.value },
-      { scaleY: growH.value * scale.value },
+      { translateX: growX.get() + x.get() + slide.get() },
+      { translateY: growY.get() + y.get() },
+      { scaleX: growW.get() * scale.get() },
+      { scaleY: growH.get() * scale.get() },
     ],
   }));
 

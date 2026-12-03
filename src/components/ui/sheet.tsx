@@ -31,7 +31,7 @@ export function Sheet({
 }) {
   const { color } = useTheme();
   const drag = useSharedValue(0);
-  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() }] }));
 
   useEffect(() => {
     if (visible) drag.set(0);

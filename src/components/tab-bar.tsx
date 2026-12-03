@@ -51,13 +51,13 @@ export function FloatingTabBar({ state, navigateToTab, insets }: TabBarProps) {
   useEffect(() => {
     x.set(withSpring(active * tabWidth, motion.spring));
   }, [active, tabWidth, x]);
-  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
   const turn = useSharedValue(0);
   useEffect(() => {
     turn.set(withTiming(open ? 1 : 0, { duration: motion.duration.base }));
   }, [open, turn]);
-  const plusIcon = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 45}deg` }] }));
+  const plusIcon = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 45}deg` }] }));
 
   // El botón "atrás" de Android cierra el menú antes que navegar.
   useEffect(() => {

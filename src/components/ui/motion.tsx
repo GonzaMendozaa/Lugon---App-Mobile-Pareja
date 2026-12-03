@@ -50,7 +50,7 @@ export function PressableScale({
 }: PressableProps & { scaleTo?: number; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
     <AnimatedPressable

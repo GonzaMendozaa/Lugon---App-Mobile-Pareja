@@ -19,7 +19,7 @@ export function LivingPhoto({ uri, delay = 0 }: { uri: string; delay?: number })
     return () => clearTimeout(timer);
   }, [reduced, delay, progress]);
 
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 + progress.value * 0.08 }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 + progress.get() * 0.08 }] }));
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>

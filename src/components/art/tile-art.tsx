@@ -46,7 +46,7 @@ function Floating({ children }: { children: ReactNode }) {
     t.set(withRepeat(withTiming(1, { duration: 3600, easing: Easing.inOut(Easing.sin) }), -1, true));
   }, [reduced, t]);
 
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: t.value * -8 }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: t.get() * -8 }] }));
   return <Animated.View style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
 }
 

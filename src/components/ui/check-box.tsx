@@ -27,7 +27,7 @@ export function CheckBox({
   const { color } = useTheme();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const press = () => {
     if (!checked) {

@@ -20,7 +20,7 @@ type PanelProps = { action: SwipeAction; progress: SharedValue<number>; bg: stri
 
 function Panel({ action, progress, bg, fg, end }: PanelProps) {
   // Oculto en reposo: si no, sus bordes se asoman detrás de la fila.
-  const shown = useAnimatedStyle(() => ({ opacity: progress.value > 0.01 ? 1 : 0 }));
+  const shown = useAnimatedStyle(() => ({ opacity: progress.get() > 0.01 ? 1 : 0 }));
   return (
     <Animated.View style={[styles.panel, { backgroundColor: bg, justifyContent: end ? 'flex-end' : 'flex-start' }, shown]}>
       <Icon name={action.icon} size={20} color={fg} />

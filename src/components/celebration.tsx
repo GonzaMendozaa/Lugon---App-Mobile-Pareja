@@ -87,7 +87,7 @@ function RingDot({ index, on, last }: { index: number; on: boolean; last: boolea
     );
   }, [last, reduced, delay, pulse]);
 
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }] }));
   const angle = (index / RING) * Math.PI * 2 - Math.PI / 2;
 
   return (
@@ -118,8 +118,8 @@ function RisingHeart({ left, size, delay, tint, height }: { left: number; size: 
   }, [delay, rise]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: Math.sin(rise.value * Math.PI) * 0.9,
-    transform: [{ translateY: -rise.value * height * 0.75 }, { translateX: Math.sin(rise.value * Math.PI * 3) * 14 }],
+    opacity: Math.sin(rise.get() * Math.PI) * 0.9,
+    transform: [{ translateY: -rise.get() * height * 0.75 }, { translateX: Math.sin(rise.get() * Math.PI * 3) * 14 }],
   }));
 
   return (
@@ -220,12 +220,12 @@ function Confetti({ piece, reach, tint }: { piece: Piece; reach: number; tint: s
   }, [piece.delay, t]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: t.value === 0 ? 0 : 1 - Math.max(0, t.value - 0.6) / 0.4,
+    opacity: t.get() === 0 ? 0 : 1 - Math.max(0, t.get() - 0.6) / 0.4,
     transform: [
-      { translateX: Math.cos(piece.angle) * piece.speed * reach * t.value },
+      { translateX: Math.cos(piece.angle) * piece.speed * reach * t.get() },
       // El último término es la gravedad.
-      { translateY: Math.sin(piece.angle) * piece.speed * reach * t.value + t.value * t.value * reach * 0.8 },
-      { rotate: `${piece.spin * t.value}deg` },
+      { translateY: Math.sin(piece.angle) * piece.speed * reach * t.get() + t.get() * t.get() * reach * 0.8 },
+      { rotate: `${piece.spin * t.get()}deg` },
     ],
   }));
 
@@ -256,11 +256,11 @@ function Polaroid({ uri, slot, order }: { uri: string; slot: (typeof FAN)[number
   }, [order, open]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: Math.min(1, open.value * 2),
+    opacity: Math.min(1, open.get() * 2),
     transform: [
-      { translateX: slot.x * open.value },
-      { translateY: slot.y * open.value + (1 - open.value) * 140 },
-      { rotate: `${slot.rotate * open.value}deg` },
+      { translateX: slot.x * open.get() },
+      { translateY: slot.y * open.get() + (1 - open.get()) * 140 },
+      { rotate: `${slot.rotate * open.get()}deg` },
     ],
   }));
 
@@ -292,7 +292,7 @@ function YearCelebration({ anniversary }: { anniversary: Anniversary }) {
     if (reduced) return;
     beat.set(withRepeat(withSequence(withTiming(1.12, { duration: 380 }), withTiming(1, { duration: 620 })), -1));
   }, [reduced, beat]);
-  const beatStyle = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }] }));
+  const beatStyle = useAnimatedStyle(() => ({ transform: [{ scale: beat.get() }] }));
 
   return (
     <View style={[styles.center, { backgroundColor: celebration.night }]}>
