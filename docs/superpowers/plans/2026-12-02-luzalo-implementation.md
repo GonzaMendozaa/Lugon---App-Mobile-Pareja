@@ -27,8 +27,8 @@ Spec: `docs/superpowers/specs/2026-12-02-luzalo-design.md`. Cada fase termina co
 
 Cada pantalla usa la interfaz de repositorio, no el store directamente.
 
-- [ ] 3.0 `src/data/repository.ts` (interfaz por entidad) y `src/data/local.ts`.
-- [ ] 3.1 Fotos: captura/galería, mosaico, vista grande con transición compartida, pie y autor.
+- [x] 3.0 `src/data/repository.ts` (interfaz por entidad) y `src/data/local.ts`.
+- [x] 3.1 Fotos: captura/galería, mosaico, vista grande con transición compartida, pie y autor.
 - [ ] 3.2 Música: guardar canción (enlace o manual por ahora), portada, nota, autor; fondo teñido por el color de la portada.
 - [ ] 3.3 Citas: calendario semanal, lista, detalle con cuenta regresiva y nota, ubicación, "Cómo llegar". Elegir y probar solución de mapa móvil + web.
 - [ ] 3.4 Notas: masonry, búsqueda, etiquetas, fijada, checklists, editor con barra.

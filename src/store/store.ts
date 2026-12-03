@@ -20,6 +20,8 @@ export interface Photo {
   caption: string;
   createdAt: string;
   by: Who;
+  width?: number;
+  height?: number;
 }
 
 export interface Song {
@@ -65,6 +67,8 @@ export interface Note {
 
 interface State {
   couple: Couple | null;
+  /** Quién usa este dispositivo. Con cuentas (Fase 4) se deriva del usuario. */
+  me: Who;
   photos: Photo[];
   songs: Song[];
   dates: DatePlan[];
@@ -98,6 +102,7 @@ const now = () => new Date().toISOString();
 
 const empty = {
   couple: null,
+  me: 'a' as Who,
   photos: [],
   songs: [],
   dates: [],

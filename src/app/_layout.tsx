@@ -26,6 +26,7 @@ function Shell() {
         <Stack.Protected guard={hasCouple}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="recordatorios" />
+          <Stack.Screen name="foto/[id]" options={{ animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={!hasCouple}>
           <Stack.Screen name="onboarding" />
