@@ -41,3 +41,16 @@ example
 # generated native folders
 /ios
 /android
+
+# local env files (the template is committed)
+.env
+.env.*
+!.env.example
+
+# local tooling caches
+.impeccable/
+.claude/settings.local.json
+.taste-skill/
+
+# OS
+Thumbs.db

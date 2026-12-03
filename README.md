@@ -1,56 +1,54 @@
-# Welcome to your Expo app 👋
+# Luzalo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App privada de pareja para Gonzalo y Luana: fotos, música compartida, citas con ubicación, recordatorios, notas compartidas y un contador de tiempo juntos.
 
-## Get started
+Un solo código (Expo + React Native + Expo Router) para Android, iOS y web.
 
-1. Install dependencies
+- Spec: [docs/superpowers/specs/2026-12-02-luzalo-design.md](docs/superpowers/specs/2026-12-02-luzalo-design.md)
+- Plan: [docs/superpowers/plans/2026-12-02-luzalo-implementation.md](docs/superpowers/plans/2026-12-02-luzalo-implementation.md)
 
-   ```bash
-   npm install
-   ```
+## Requisitos
 
-2. Start the app
+- Node 22 o superior
+- npm
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Correr en local
 
 ```bash
-npm run reset-project
+npm install
+npm run web        # navegador
+npm start          # menú de Expo (QR para Expo Go, Android, etc.)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Variables de entorno
 
-### Other setup steps
+Copiá `.env.example` a `.env` y completá los valores de Supabase. `.env` nunca se sube al repo.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Variable | Descripción |
+| --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` | URL del proyecto de Supabase |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Clave `anon` (pública; la seguridad la dan las reglas RLS) |
 
-## Learn more
+La clave `service_role` no se usa en la app ni va al repo.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Verificación
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx tsc --noEmit
+npx expo lint
+npx expo export --platform web
+```
 
-## Join the community
+## Deploy web (Netlify)
 
-Join our community of developers creating universal apps.
+Netlify está conectado al repo de GitHub y publica en cada push a `main`. La configuración vive en `netlify.toml`:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Build: `npx expo export --platform web`, publica `dist/`
+- Redirect SPA para que las rutas funcionen al recargar
+- `noindex` y `robots.txt` restrictivos (sitio privado)
+
+En el panel de Netlify (Site configuration > Environment variables) cargá las dos variables de Supabase.
+
+## Móvil
+
+Los builds de Android e iOS salen por EAS, aparte de Netlify, desde este mismo repo.
