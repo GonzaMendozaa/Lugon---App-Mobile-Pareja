@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import { HomeHero } from '@/components/home-hero';
 import { Button, Card, Icon, PressableScale, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
 import { formatLong, formatShort } from '@/lib/date';
-import { mapsUrl, openUrl } from '@/lib/links';
 import { useMinuteClock } from '@/lib/use-clock';
 import { useStore } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
@@ -105,7 +104,7 @@ export default function Home() {
               </View>
             ) : null}
             {nextDate.placeName || nextDate.address || nextDate.lat != null ? (
-              <Button variant="secondary" icon="navigate-outline" label="Cómo llegar" onPress={() => openUrl(mapsUrl(nextDate))} />
+              <Button variant="secondary" icon="navigate-outline" label="Cómo llegar" onPress={() => router.push({ pathname: '/cita/[id]', params: { id: nextDate.id } })} />
             ) : null}
           </Card>
         </Reveal>

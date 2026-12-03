@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Field, Sheet, Tag, Text } from '@/components/ui';
+import { MapView } from '@/components/map/MapView';
+import { Button, Field, PressableScale, Sheet, Tag, Text } from '@/components/ui';
 import { type NewDate } from '@/data';
 import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
+import { type LatLng, type Place, searchPlaces } from '@/lib/geo';
 import { getCurrentCoords } from '@/lib/location';
 import { type DatePlan } from '@/store/store';
-import { space } from '@/theme/tokens';
+import { useTheme } from '@/theme/theme-context';
+import { radius, space } from '@/theme/tokens';
 
 type Props = {
   visible: boolean;
@@ -16,8 +19,9 @@ type Props = {
   initial?: DatePlan;
 };
 
-/** Formulario para crear o editar una cita. */
+/** Formulario para crear o editar una cita, con ubicación en el mapa. */
 export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
+  const { color } = useTheme();
   const start = initial ? new Date(initial.when) : null;
   const [title, setTitle] = useState(initial?.title ?? '');
   const [date, setDate] = useState(start ? toDateInput(start) : '');
@@ -25,10 +29,13 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   const [placeName, setPlaceName] = useState(initial?.placeName ?? '');
   const [address, setAddress] = useState(initial?.address ?? '');
   const [note, setNote] = useState(initial?.note ?? '');
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
+  const [coords, setCoords] = useState<LatLng | null>(
     initial?.lat != null && initial?.lng != null ? { lat: initial.lat, lng: initial.lng } : null,
   );
-  const [locating, setLocating] = useState(false);
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [pin, setPin] = useState<LatLng | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const edit = (setter: (v: string) => void) => (v: string) => {
@@ -37,15 +44,37 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   };
 
   const useMyLocation = async () => {
-    setLocating(true);
+    setBusy(true);
     const result = await getCurrentCoords();
-    setLocating(false);
+    setBusy(false);
     if (result.ok) {
       setCoords({ lat: result.lat, lng: result.lng });
+      setResults(null);
       setError('');
     } else {
       setError(result.message);
     }
+  };
+
+  const search = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const found = await searchPlaces([placeName, address].filter(Boolean).join(' '));
+      setResults(found);
+      if (found.length === 0) setError('No encontramos ese lugar. Probá con otra dirección o marcalo en el mapa.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No pudimos buscar ahora.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const choose = (place: Place) => {
+    setCoords({ lat: place.lat, lng: place.lng });
+    if (!placeName.trim()) setPlaceName(place.name);
+    if (!address.trim()) setAddress(place.label);
+    setResults(null);
   };
 
   const submit = () => {
@@ -63,6 +92,34 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
     });
     onClose();
   };
+
+  // Vista "Marcar en el mapa": reemplaza el formulario dentro de la misma hoja.
+  if (picking) {
+    return (
+      <Sheet visible={visible} title="Marcar en el mapa" onClose={() => setPicking(false)}>
+        <Text variant="label" tone="muted">
+          Tocá el mapa donde es la cita.
+        </Text>
+        <MapView
+          height={360}
+          pickable
+          markers={pin ? [{ ...pin, kind: 'pin' }] : coords ? [{ ...coords, kind: 'pin' }] : []}
+          onPick={(lat, lng) => setPin({ lat, lng })}
+        />
+        <Button
+          label="Usar este punto"
+          icon="checkmark"
+          disabled={!pin}
+          onPress={() => {
+            setCoords(pin);
+            setResults(null);
+            setPicking(false);
+          }}
+        />
+        <Button variant="ghost" label="Cancelar" onPress={() => setPicking(false)} />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet visible={visible} title={initial ? 'Editar cita' : 'Nueva cita'} onClose={onClose}>
@@ -93,18 +150,62 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
       <Field label="Dirección (opcional)" value={address} onChangeText={edit(setAddress)} placeholder="Calle y número" />
 
       {coords ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Tag label="Ubicación guardada" tint="green" />
-          <Button variant="ghost" label="Quitar" onPress={() => setCoords(null)} />
+        <View style={{ gap: space.sm }}>
+          <MapView height={160} markers={[{ ...coords, kind: 'dest' }]} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Tag label="Ubicado en el mapa" tint="green" />
+            <Button variant="ghost" label="Quitar" onPress={() => setCoords(null)} />
+          </View>
         </View>
       ) : (
-        <Button
-          variant="secondary"
-          icon="locate-outline"
-          label={locating ? 'Buscando ubicación…' : 'Usar mi ubicación actual'}
-          disabled={locating}
-          onPress={useMyLocation}
-        />
+        <View style={{ gap: space.sm }}>
+          <Button
+            variant="secondary"
+            icon="search-outline"
+            label={busy ? 'Buscando…' : 'Buscar en el mapa'}
+            disabled={busy || [placeName, address].join('').trim().length < 3}
+            onPress={search}
+          />
+          {results && results.length > 0 ? (
+            <View style={{ gap: space.xs }}>
+              <Text variant="caption" tone="muted">
+                Elegí el lugar correcto
+              </Text>
+              {results.map((r) => (
+                <PressableScale
+                  key={`${r.lat},${r.lng}`}
+                  accessibilityRole="button"
+                  onPress={() => choose(r)}
+                  scaleTo={0.98}
+                  style={{
+                    padding: space.md,
+                    borderRadius: radius.md,
+                    backgroundColor: color.surface,
+                    borderColor: color.border,
+                    borderWidth: 1,
+                  }}>
+                  <Text variant="label" numberOfLines={2}>
+                    {r.label}
+                  </Text>
+                </PressableScale>
+              ))}
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button variant="secondary" icon="pin-outline" label="Marcar en el mapa" onPress={() => setPicking(true)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                variant="secondary"
+                icon="locate-outline"
+                label="Estoy acá"
+                disabled={busy}
+                onPress={useMyLocation}
+              />
+            </View>
+          </View>
+        </View>
       )}
 
       <Field label="Nota (opcional)" value={note} onChangeText={edit(setNote)} placeholder="Algo para recordar" multiline />

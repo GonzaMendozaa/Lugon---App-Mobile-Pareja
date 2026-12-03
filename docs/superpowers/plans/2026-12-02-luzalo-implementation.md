@@ -30,7 +30,7 @@ Cada pantalla usa la interfaz de repositorio, no el store directamente.
 - [x] 3.0 `src/data/repository.ts` (interfaz por entidad) y `src/data/local.ts`.
 - [x] 3.1 Fotos: captura/galería, mosaico, vista grande con transición compartida, pie y autor.
 - [x] 3.2 Música: guardar canción (enlace o manual por ahora), portada, nota, autor; fondo teñido por el color de la portada.
-- [x] 3.3 Citas: calendario semanal, lista, detalle con cuenta regresiva y nota, ubicación, "Cómo llegar". Elegir y probar solución de mapa móvil + web.
+- [x] 3.3 Citas: calendario semanal, lista, detalle con cuenta regresiva y nota, búsqueda y marcado de lugar en el mapa (Leaflet), trayecto de vista previa (OSRM) y "Comenzar" con selector de Google Maps, Waze o Apple Maps. Falta probar en un celular real el toque sobre el mapa (WebView) y la ubicación actual.
 - [ ] 3.4 Notas: masonry, búsqueda, etiquetas, fijada, checklists, editor con barra.
 - [ ] 3.5 Recordatorios: grupos por día, casillas, notificación local en móvil, aviso en web.
 - [ ] 3.6 Revisión en web (390 y 1280 px) y en móvil.
@@ -51,7 +51,7 @@ Cada pantalla usa la interfaz de repositorio, no el store directamente.
 - [ ] 5.1 El usuario crea una app en el dashboard de Spotify; el Client ID y el Secret van solo como variables de la función servidor.
 - [ ] 5.2 Función servidor (Netlify Function o Supabase Edge Function) que obtiene el token y busca canciones.
 - [ ] 5.3 Búsqueda en Música con portada y artista; abrir en Spotify; reproductor embebido en web. Verificar si hay vistas previas disponibles antes de prometerlas.
-- [ ] 5.4 Mapa dentro de la app en Citas (móvil y web) con lugares guardados y ruta.
+- [x] 5.4 Mapa con ruta dentro de la app: adelantado y hecho en 3.3. Pendiente aquí: vista de todos los lugares guardados en un solo mapa.
 - [ ] 5.5 Notificaciones locales verificadas en dispositivo real.
 - [ ] 5.6 Iconos y splash propios; `app.json` final; EAS con build de preview Android; iOS si hay cuenta de desarrollador.
 - [ ] 5.7 Revisión final de accesibilidad, contraste y estados vacíos.
@@ -66,5 +66,6 @@ Cada pantalla usa la interfaz de repositorio, no el store directamente.
 - Las URIs de fotos en web son temporales hasta que existan en Storage (Fase 4).
 - Notificaciones locales no existen en web; los recordatorios se muestran dentro de la app.
 - Spotify restringió las vistas previas de 30 s en apps nuevas; la reproducción completa se abre en Spotify.
-- Mapas: `react-native-maps` en Android requiere clave de Google Maps; se evalúa alternativa en la Fase 3.
+- Mapas y rutas usan servicios abiertos (OpenStreetMap, Nominatim, OSRM) de uso razonable; si dejan de alcanzar se pasa a un proveedor con clave detrás de la función de servidor.
+- Los mosaicos y Leaflet se cargan desde internet: sin conexión el mapa no se dibuja.
 - Sin cuenta de Apple Developer no hay build iOS instalable; Android y web sí.

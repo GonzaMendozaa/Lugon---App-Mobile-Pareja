@@ -36,6 +36,17 @@ export async function openUrl(raw: string) {
   }
 }
 
+/** Abre un enlace del sistema (p. ej. geo: en Android) solo si su esquema está permitido. */
+export async function openSystemUrl(url: string, allowedSchemes: string[]) {
+  const scheme = url.split(':')[0].toLowerCase();
+  if (!allowedSchemes.includes(scheme)) return;
+  try {
+    await Linking.openURL(url);
+  } catch {
+    // sin app que lo abra
+  }
+}
+
 export function mapsUrl(opts: { lat?: number; lng?: number; placeName?: string; address?: string }) {
   const query =
     opts.lat != null && opts.lng != null

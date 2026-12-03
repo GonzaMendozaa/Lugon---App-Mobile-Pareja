@@ -4,11 +4,11 @@ import { View } from 'react-native';
 
 import { DateBlock } from '@/components/date-parts';
 import { DateSheet } from '@/components/date-sheet';
+import { RouteCard } from '@/components/route-card';
 import { Avatar, Button, Card, Empty, Icon, IconButton, Reveal, Screen, Tag, Text } from '@/components/ui';
 import { useCouple, useDates } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { describeCountdown, formatLong } from '@/lib/date';
-import { mapsUrl, openUrl } from '@/lib/links';
 import { goBack } from '@/lib/nav';
 import { useMinuteClock } from '@/lib/use-clock';
 import { space } from '@/theme/tokens';
@@ -80,7 +80,7 @@ export default function DateDetail() {
                 ) : null}
               </View>
             </View>
-            <Button icon="navigate-outline" label="Cómo llegar" onPress={() => openUrl(mapsUrl(date))} />
+            <RouteCard date={date} onLocated={(coords) => update(date.id, coords)} />
           </Card>
         ) : null}
 

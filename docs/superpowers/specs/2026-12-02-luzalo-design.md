@@ -49,7 +49,8 @@ Todo color y tipografía se consume desde tokens semánticos (`background`, `sur
 
 ## Detalle por módulo
 
-- **Citas:** tira de calendario semanal con puntos en días con cita; mapa con lugares guardados; detalle con ruta dibujada, "Cómo llegar" (abre la app de mapas), campana de recordatorio, nota del otro y quiénes van; cuenta regresiva. Mapa dentro de la app: `react-native-maps` en móvil y una solución web (Leaflet/MapLibre) con la misma interfaz; la elección final se valida en la Fase 3.
+- **Citas:** tira de calendario semanal con puntos en días con cita; lista con próxima cita destacada y cuenta regresiva; detalle con mapa del destino, trayecto de vista previa (auto, a pie o bici) y botón "Comenzar", que deja elegir Google Maps, Waze o Apple Maps. El lugar se ubica buscándolo por nombre o dirección, marcándolo en el mapa o con "Estoy acá". Nota del otro y quiénes van.
+- **Mapa y rutas:** Leaflet con mosaicos de OpenStreetMap, dentro de una WebView en móvil y un iframe en web (mismo código, sin claves). Búsqueda de lugares con Nominatim y trayectos con OSRM (servicios abiertos de uso razonable; se llaman solo cuando el usuario lo pide). La navegación real la hace la app elegida con enlaces universales, y su camino puede diferir de la vista previa. Leaflet se carga con hash de integridad (SRI).
 - **Notas:** búsqueda, filtros por etiqueta, masonry de colores pastel, nota fijada, checklists dentro de las notas, marca de quién editó, editor con barra (negrita, checklist, resaltador, foto, recordatorio) y presencia en vivo ("Luana está escribiendo").
 - **Música:** búsqueda de canciones por la API de Spotify con portada y artista; reproducir se abre en Spotify (y en web puede usarse el reproductor embebido). El fondo de la pantalla toma el color de la portada. Nota: Spotify restringió las vistas previas de 30 s para apps nuevas; se verifica al implementar y, si no están, no se promete reproducción dentro de Luzalo.
 - **Fotos:** captura o galería, pie de foto, autor, mosaico, vista grande con transición compartida.
@@ -101,5 +102,6 @@ A construir: tema por tokens, componentes, navegación y los seis módulos.
 ## Decisiones abiertas
 
 - Pareja tipográfica final (Fase 1).
-- Solución de mapa para web y viabilidad de vistas previas de Spotify (Fases 3 y 5).
+- Viabilidad de vistas previas de Spotify (Fase 5).
+- Si el uso de Nominatim/OSRM públicos deja de alcanzar, pasar a un proveedor con clave detrás de la función de servidor.
 - Nombre definitivo: se queda "Luzalo".
