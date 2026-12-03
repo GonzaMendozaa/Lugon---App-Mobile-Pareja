@@ -8,7 +8,7 @@ import { celebrate } from '@/components/celebration';
 import { HomeHero } from '@/components/home-hero';
 import { HomeTile } from '@/components/home-tile';
 import { ReminderRow } from '@/components/reminder-row';
-import { Button, Card, Icon, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
+import { Button, Card, Icon, IconButton, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
 import { useReminders } from '@/data';
 import { anniversaryToday, monthAnniversary, yearAnniversary } from '@/lib/anniversary';
 import { formatLong, formatShort } from '@/lib/date';
@@ -50,7 +50,7 @@ export default function Home() {
 
   return (
     <Screen>
-      <Reveal style={{ paddingTop: space.xl, paddingBottom: space.lg }}>
+      <Reveal style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.xl, paddingBottom: space.lg }}>
         {/* Solo en desarrollo: tocar muestra el festejo de año y mantener apretado el de mes. */}
         <Pressable
           disabled={!__DEV__}
@@ -64,6 +64,7 @@ export default function Home() {
             Desde el {formatShort(couple.startDate)}
           </Text>
         </Pressable>
+        <IconButton icon="person-circle-outline" label="Cuenta" filled onPress={() => router.push('/cuenta')} />
       </Reveal>
 
       {anniversary ? <AnniversaryBanner anniversary={anniversary} /> : null}

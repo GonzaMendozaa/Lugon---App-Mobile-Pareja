@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -85,6 +86,7 @@ export default function Onboarding() {
           </Text>
         ) : null}
         <Button label="Empezar nuestra historia" icon="heart-outline" onPress={submit} />
+        <Button variant="ghost" label="Ya tengo cuenta o un código" onPress={() => router.push('/cuenta')} />
         <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
           Por ahora todo se guarda en este dispositivo.
         </Text>

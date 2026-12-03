@@ -36,6 +36,8 @@ function Shell() {
         <Stack.Protected guard={!hasCouple}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
+        {/* Siempre disponible: quien recibe un código entra acá antes de tener datos. */}
+        <Stack.Screen name="cuenta" />
       </Stack>
     </>
   );
