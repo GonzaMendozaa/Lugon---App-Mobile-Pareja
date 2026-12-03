@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useStore, whoName } from '@/store/store';
 import { type TintName } from '@/theme/tokens';
 
-import { type CoupleApi, type DatesApi, type PhotosApi, type SongsApi } from './repository';
+import { type CoupleApi, type DatesApi, type NotesApi, type PhotosApi, type SongsApi } from './repository';
 
 const TINTS: TintName[] = ['green', 'lilac', 'peach', 'yellow'];
 
@@ -57,6 +57,13 @@ export function useDatesLocal(): DatesApi {
   );
 
   return { dates, add, update: updateDate, remove: removeDate };
+}
+
+export function useNotesLocal(): NotesApi {
+  const notes = useStore((s) => s.notes);
+  const save = useStore((s) => s.saveNote);
+  const remove = useStore((s) => s.removeNote);
+  return { notes, save, remove };
 }
 
 export function useSongsLocal(): SongsApi {

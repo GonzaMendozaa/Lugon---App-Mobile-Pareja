@@ -1,4 +1,4 @@
-import { type Couple, type DatePlan, type Photo, type Song, type Who } from '@/store/store';
+import { type Couple, type DatePlan, type Note, type Photo, type Song, type Who } from '@/store/store';
 
 /**
  * Contratos de datos que consumen las pantallas. Hoy los cumple `local.ts`
@@ -19,6 +19,15 @@ export interface SongsApi {
   /** Más recientes primero */
   songs: Song[];
   add: (input: NewSong) => void;
+  remove: (id: string) => void;
+}
+
+export type NoteDraft = Omit<Note, 'updatedAt'>;
+
+export interface NotesApi {
+  notes: Note[];
+  /** Crea o reemplaza la nota con ese id */
+  save: (note: NoteDraft) => void;
   remove: (id: string) => void;
 }
 

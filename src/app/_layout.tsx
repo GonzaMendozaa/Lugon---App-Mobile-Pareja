@@ -28,6 +28,7 @@ function Shell() {
           <Stack.Screen name="recordatorios" />
           <Stack.Screen name="foto/[id]" options={{ animation: 'fade' }} />
           <Stack.Screen name="cita/[id]" />
+          <Stack.Screen name="nota/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!hasCouple}>
           <Stack.Screen name="onboarding" />

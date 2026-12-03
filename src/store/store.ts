@@ -64,10 +64,21 @@ export interface Reminder {
   by: Who;
 }
 
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface Note {
   id: string;
   title: string;
   body: string;
+  items: ChecklistItem[];
+  tags: string[];
+  /** Color de la tarjeta; null = blanca */
+  tint: TintName | null;
+  pinned: boolean;
   updatedAt: string;
   by: Who;
 }
@@ -100,7 +111,8 @@ interface State {
   updateReminder: (id: string, patch: Partial<Reminder>) => void;
   removeReminder: (id: string) => void;
 
-  saveNote: (n: Omit<Note, 'updatedAt' | 'id'> & { id?: string }) => void;
+  /** Crea o reemplaza la nota con ese id */
+  saveNote: (n: Omit<Note, 'updatedAt'>) => void;
   removeNote: (id: string) => void;
 }
 
@@ -158,19 +170,11 @@ export const useStore = create<State>()(
 
       saveNote: (n) =>
         set((s) => {
-          const stamp = now();
-          if (n.id && s.notes.some((x) => x.id === n.id)) {
-            return {
-              notes: s.notes.map((x) =>
-                x.id === n.id ? { ...x, title: n.title, body: n.body, by: n.by, updatedAt: stamp } : x,
-              ),
-            };
-          }
+          const note = { ...n, updatedAt: now() };
           return {
-            notes: [
-              { id: uid(), title: n.title, body: n.body, by: n.by, updatedAt: stamp },
-              ...s.notes,
-            ],
+            notes: s.notes.some((x) => x.id === n.id)
+              ? s.notes.map((x) => (x.id === n.id ? note : x))
+              : [note, ...s.notes],
           };
         }),
       removeNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),

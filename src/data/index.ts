@@ -5,7 +5,18 @@
 export {
   useCoupleLocal as useCouple,
   useDatesLocal as useDates,
+  useNotesLocal as useNotes,
   usePhotosLocal as usePhotos,
   useSongsLocal as useSongs,
 } from './local';
-export type { CoupleApi, DatesApi, NewDate, NewPhoto, NewSong, PhotosApi, SongsApi } from './repository';
+export type {
+  CoupleApi,
+  DatesApi,
+  NewDate,
+  NewPhoto,
+  NewSong,
+  NoteDraft,
+  NotesApi,
+  PhotosApi,
+  SongsApi,
+} from './repository';
