@@ -1,4 +1,4 @@
-import { type Couple, type DatePlan, type Note, type Photo, type Song, type Who } from '@/store/store';
+import { type Couple, type DatePlan, type Note, type NoteSection, type Photo, type Song, type Who } from '@/store/store';
 
 /**
  * Contratos de datos que consumen las pantallas. Hoy los cumple `local.ts`
@@ -29,6 +29,11 @@ export interface NotesApi {
   /** Crea o reemplaza la nota con ese id */
   save: (note: NoteDraft) => void;
   remove: (id: string) => void;
+  /** Secciones en el orden en que se crearon */
+  sections: NoteSection[];
+  addSection: (name: string) => string;
+  renameSection: (id: string, name: string) => void;
+  removeSection: (id: string) => void;
 }
 
 export type NewDate = Pick<DatePlan, 'title' | 'when'> &

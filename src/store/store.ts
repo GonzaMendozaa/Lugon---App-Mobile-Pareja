@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { findSection, normalizeSectionName } from '@/lib/sections';
 import { type TintName } from '@/theme/tokens';
 
 /** Quién agregó algo. Hasta que haya cuentas, se elige entre los dos nombres. */
@@ -70,6 +71,12 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+/** Carpeta opcional para agrupar notas. */
+export interface NoteSection {
+  id: string;
+  name: string;
+}
+
 export interface Note {
   id: string;
   title: string;
@@ -79,6 +86,8 @@ export interface Note {
   /** Color de la tarjeta; null = blanca */
   tint: TintName | null;
   pinned: boolean;
+  /** Sección a la que pertenece; null o ausente = sin sección */
+  sectionId?: string | null;
   updatedAt: string;
   by: Who;
 }
@@ -92,6 +101,7 @@ interface State {
   dates: DatePlan[];
   reminders: Reminder[];
   notes: Note[];
+  noteSections: NoteSection[];
 
   setCouple: (c: Couple) => void;
   reset: () => void;
@@ -114,6 +124,12 @@ interface State {
   /** Crea o reemplaza la nota con ese id */
   saveNote: (n: Omit<Note, 'updatedAt'>) => void;
   removeNote: (id: string) => void;
+
+  /** Devuelve el id de la sección (la existente si ya hay una con ese nombre) */
+  addNoteSection: (name: string) => string;
+  renameNoteSection: (id: string, name: string) => void;
+  /** Borra la sección; sus notas quedan sin sección */
+  removeNoteSection: (id: string) => void;
 }
 
 const uid = () => Crypto.randomUUID();
@@ -127,11 +143,12 @@ const empty = {
   dates: [],
   reminders: [],
   notes: [],
+  noteSections: [],
 };
 
 export const useStore = create<State>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...empty,
 
       setCouple: (couple) => set({ couple }),
@@ -178,6 +195,23 @@ export const useStore = create<State>()(
           };
         }),
       removeNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+
+      addNoteSection: (name) => {
+        const existing = findSection(get().noteSections, name);
+        if (existing) return existing.id;
+        const id = uid();
+        set((s) => ({ noteSections: [...s.noteSections, { id, name: normalizeSectionName(name) }] }));
+        return id;
+      },
+      renameNoteSection: (id, name) =>
+        set((s) => ({
+          noteSections: s.noteSections.map((x) => (x.id === id ? { ...x, name: normalizeSectionName(name) } : x)),
+        })),
+      removeNoteSection: (id) =>
+        set((s) => ({
+          noteSections: s.noteSections.filter((x) => x.id !== id),
+          notes: s.notes.map((n) => (n.sectionId === id ? { ...n, sectionId: null } : n)),
+        })),
     }),
     {
       name: 'luzalo-store-v1',

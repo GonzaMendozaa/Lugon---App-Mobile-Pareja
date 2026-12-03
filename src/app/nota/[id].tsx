@@ -11,8 +11,8 @@ import { type TintName } from '@/theme/tokens';
 const TINTS: TintName[] = ['yellow', 'green', 'lilac', 'peach'];
 
 export default function NoteScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { notes } = useNotes();
+  const { id, seccion } = useLocalSearchParams<{ id: string; seccion?: string }>();
+  const { notes, sections } = useNotes();
   const { me } = useCouple();
 
   // Se fija al abrir: el editor es dueño del borrador mientras la pantalla está montada.
@@ -26,6 +26,7 @@ export default function NoteScreen() {
         tags: [],
         tint: TINTS[notes.length % TINTS.length],
         pinned: false,
+        sectionId: sections.find((s) => s.id === seccion)?.id ?? null,
         by: me,
       };
     }

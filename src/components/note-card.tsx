@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Avatar, Icon, PressableScale, Reveal, Text } from '@/components/ui';
 import { useCouple } from '@/data';
+import { extractLinks, stripLinks } from '@/lib/note-links';
 import { estimateHeight } from '@/lib/notes';
 import { type Note } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
@@ -17,11 +18,13 @@ function NoteCard({ note }: { note: Note }) {
   const tint = note.tint ? color.tint[note.tint] : null;
   const ink = tint?.ink ?? color.ink;
   const items = note.items.filter((i) => i.text.trim());
+  const links = extractLinks(note.body, ...note.items.map((i) => i.text));
+  const body = stripLinks(note.body);
 
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`Abrir nota ${note.title || note.body.slice(0, 30) || 'sin título'}`}
+      accessibilityLabel={`Abrir nota ${note.title || body.slice(0, 30) || links[0]?.label || 'sin título'}`}
       onPress={() => router.push({ pathname: '/nota/[id]', params: { id: note.id } })}
       scaleTo={0.97}
       style={[styles.card, { backgroundColor: tint?.bg ?? color.surface, borderColor: tint?.bg ?? color.border }]}>
@@ -31,9 +34,9 @@ function NoteCard({ note }: { note: Note }) {
           {note.title}
         </Text>
       ) : null}
-      {note.body ? (
+      {body ? (
         <Text variant="label" style={{ color: ink }} numberOfLines={6}>
-          {note.body}
+          {body}
         </Text>
       ) : null}
       {items.slice(0, MAX_ITEMS).map((item) => (
@@ -43,13 +46,30 @@ function NoteCard({ note }: { note: Note }) {
             variant="label"
             numberOfLines={1}
             style={{ flex: 1, color: ink, opacity: item.done ? 0.55 : 1, textDecorationLine: item.done ? 'line-through' : 'none' }}>
-            {item.text}
+            {stripLinks(item.text) || extractLinks(item.text)[0]?.label || item.text}
           </Text>
         </View>
       ))}
       {items.length > MAX_ITEMS ? (
         <Text variant="caption" style={{ color: ink }}>
           +{items.length - MAX_ITEMS} más
+        </Text>
+      ) : null}
+      {links.slice(0, 2).map((link) => (
+        <View key={link.url} style={styles.item}>
+          <Icon
+            name={link.kind === 'place' || link.kind === 'short-place' ? 'location' : link.kind === 'youtube' ? 'logo-youtube' : 'link'}
+            size={14}
+            color={ink}
+          />
+          <Text variant="caption" numberOfLines={1} style={{ flex: 1, color: ink }}>
+            {link.label}
+          </Text>
+        </View>
+      ))}
+      {links.length > 2 ? (
+        <Text variant="caption" style={{ color: ink }}>
+          +{links.length - 2} enlaces
         </Text>
       ) : null}
       <View style={styles.footer}>

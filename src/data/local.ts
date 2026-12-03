@@ -63,7 +63,11 @@ export function useNotesLocal(): NotesApi {
   const notes = useStore((s) => s.notes);
   const save = useStore((s) => s.saveNote);
   const remove = useStore((s) => s.removeNote);
-  return { notes, save, remove };
+  const sections = useStore((s) => s.noteSections);
+  const addSection = useStore((s) => s.addNoteSection);
+  const renameSection = useStore((s) => s.renameNoteSection);
+  const removeSection = useStore((s) => s.removeNoteSection);
+  return { notes, save, remove, sections, addSection, renameSection, removeSection };
 }
 
 export function useSongsLocal(): SongsApi {

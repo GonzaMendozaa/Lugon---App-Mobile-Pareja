@@ -32,6 +32,7 @@ Cada pantalla usa la interfaz de repositorio, no el store directamente.
 - [x] 3.2 Música: guardar canción (enlace o manual por ahora), portada, nota, autor; fondo teñido por el color asignado a la canción. Pendiente: tomar el color de la portada real.
 - [x] 3.3 Citas: calendario semanal, lista, detalle con cuenta regresiva y nota, búsqueda y marcado de lugar en el mapa (Leaflet), trayecto de vista previa (OSRM) y "Comenzar" con selector de Google Maps, Waze o Apple Maps. Falta probar en un celular real el toque sobre el mapa (WebView) y la ubicación actual.
 - [x] 3.4 Notas: masonry, búsqueda sin acentos, etiquetas, fijadas, checklists, colores, editor con guardado automático.
+- [x] 3.4b Notas: secciones opcionales para agrupar y vista previa de enlaces (mapa y "Comenzar" en ubicaciones, miniatura en YouTube). Pendiente: resolver enlaces cortos de mapas en web (necesita la función de servidor de la Fase 5) y probar en celular real.
 - [ ] 3.5 Recordatorios: grupos por día, casillas, notificación local en móvil, aviso en web.
 - [ ] 3.6 Revisión en web (390 y 1280 px) y en móvil.
 

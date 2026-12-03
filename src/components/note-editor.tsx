@@ -2,11 +2,15 @@ import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Button, Chip, Icon, IconButton, PressableScale, Screen, Text } from '@/components/ui';
+import { LinkPreview } from '@/components/link-preview';
+import { SectionSheet } from '@/components/section-sheet';
+import { Button, Chip, Icon, IconButton, PressableScale, Screen, SectionLabel, Text } from '@/components/ui';
 import { type NoteDraft, useCouple, useNotes } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
+import { extractLinks } from '@/lib/note-links';
 import { addTag, isEmptyNote } from '@/lib/notes';
+import { useDebounced } from '@/lib/use-debounced';
 import { type ChecklistItem } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { font, radius, space, type TintName, type } from '@/theme/tokens';
@@ -24,11 +28,17 @@ const COLORS: { tint: TintName | null; label: string }[] = [
 /** Editor con guardado automático. Una nota que queda vacía no se conserva. */
 export function NoteEditor({ initial }: { initial: NoteDraft }) {
   const { color } = useTheme();
-  const { save, remove } = useNotes();
+  const { save, remove, sections, addSection } = useNotes();
   const { nameOf } = useCouple();
   const [draft, setDraft] = useState(initial);
   const [tagText, setTagText] = useState('');
   const [focusItem, setFocusItem] = useState<string | null>(null);
+  const [sectionSheet, setSectionSheet] = useState(false);
+  const [sheetKey, setSheetKey] = useState(0);
+  // Los enlaces se leen al dejar de escribir, para no previsualizar URLs a medias.
+  const linkText = useDebounced([draft.body, ...draft.items.map((i) => i.text)].join('\n'), 700);
+  const links = extractLinks(linkText).slice(0, 6);
+  const sectionId = sections.some((s) => s.id === draft.sectionId) ? draft.sectionId : null;
 
   const latest = useRef(initial);
   const dirty = useRef(false);
@@ -158,6 +168,30 @@ export function NoteEditor({ initial }: { initial: NoteDraft }) {
         <Button variant="ghost" icon="add" label={draft.items.length ? 'Agregar ítem' : 'Agregar lista'} onPress={addItem} />
       </View>
 
+      {links.length > 0 ? (
+        <View style={{ gap: space.sm }}>
+          <SectionLabel>{links.length === 1 ? 'Enlace' : 'Enlaces'}</SectionLabel>
+          {links.map((link) => (
+            <LinkPreview key={link.url} link={link} />
+          ))}
+        </View>
+      ) : null}
+
+      <SectionLabel>Sección</SectionLabel>
+      <View style={styles.wrap}>
+        <Chip label="Sin sección" active={!sectionId} onPress={() => change({ sectionId: null })} />
+        {sections.map((s) => (
+          <Chip key={s.id} label={s.name} active={sectionId === s.id} onPress={() => change({ sectionId: s.id })} />
+        ))}
+        <Chip
+          label="+ Nueva"
+          onPress={() => {
+            setSheetKey((k) => k + 1);
+            setSectionSheet(true);
+          }}
+        />
+      </View>
+
       <View style={{ gap: space.sm, paddingTop: space.xl }}>
         {draft.tags.length > 0 ? (
           <View style={styles.wrap}>
@@ -209,6 +243,13 @@ export function NoteEditor({ initial }: { initial: NoteDraft }) {
           Última edición de {nameOf(draft.by)}. Se guarda sola.
         </Text>
       </View>
+
+      <SectionSheet
+        key={sheetKey}
+        visible={sectionSheet}
+        onClose={() => setSectionSheet(false)}
+        onSave={(name) => change({ sectionId: addSection(name) })}
+      />
     </Screen>
   );
 }
