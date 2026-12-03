@@ -53,7 +53,7 @@ export default function Citas() {
 
       {dates.length === 0 ? (
         <Reveal index={2}>
-          <Empty icon="location-outline" title="Planeen algo" text="Guarden sus próximas citas con el lugar y la hora." />
+          <Empty icon="location-outline" art="dates" title="Planeen algo" text="Guarden sus próximas citas con el lugar y la hora." />
           <Button label="Planear una cita" icon="add" onPress={() => setOpen(true)} />
         </Reveal>
       ) : day ? (

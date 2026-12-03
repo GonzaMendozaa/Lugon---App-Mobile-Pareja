@@ -4,6 +4,7 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-na
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { EmptyArt, type EmptyKind } from '@/components/art/tile-art';
 import { haptic } from '@/lib/haptics';
 import { useTheme } from '@/theme/theme-context';
 import { layout, motion, radius, space } from '@/theme/tokens';
@@ -86,11 +87,11 @@ export function Sheet({
   );
 }
 
-export function Empty({ icon, title, text }: { icon: IconName; title: string; text?: string }) {
+export function Empty({ icon, art, title, text }: { icon: IconName; art?: EmptyKind; title: string; text?: string }) {
   const { color } = useTheme();
   return (
     <View style={styles.empty}>
-      <Icon name={icon} size={34} color={color.inkSubtle} />
+      {art ? <EmptyArt kind={art} /> : <Icon name={icon} size={34} color={color.inkSubtle} />}
       <Text variant="heading">{title}</Text>
       {text ? (
         <Text variant="body" tone="muted" style={{ textAlign: 'center' }}>

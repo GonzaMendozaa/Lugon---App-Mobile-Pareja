@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AnniversaryBanner } from '@/components/anniversary-banner';
-import { BellArt, RouteArt } from '@/components/art/tile-art';
+import { BellArt, CardRouteArt, RouteArt } from '@/components/art/tile-art';
 import { celebrate } from '@/components/celebration';
 import { HomeHero } from '@/components/home-hero';
 import { HomeTile } from '@/components/home-tile';
@@ -103,6 +103,7 @@ export default function Home() {
         <Reveal index={3}>
           <SectionLabel>Lo que viene</SectionLabel>
           <Card>
+            <CardRouteArt tint={nextDate.tint} />
             <Text variant="heading">{nextDate.title}</Text>
             <Text variant="label" tone="muted">
               {formatLong(nextDate.when)}

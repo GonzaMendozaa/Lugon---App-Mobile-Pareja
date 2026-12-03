@@ -49,6 +49,7 @@ export default function Musica() {
       {!featured ? (
         <Reveal index={1}>
           <Empty
+            art="music"
             icon="musical-notes-outline"
             title="Su banda sonora"
             text="Guarden las canciones que se dedican y la historia detrás de cada una."

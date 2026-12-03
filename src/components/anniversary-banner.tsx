@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { SparkleStrip } from '@/components/art/tile-art';
 import { celebrate } from '@/components/celebration';
 import { Icon, PressableScale, Text } from '@/components/ui';
 import { type Anniversary } from '@/lib/anniversary';
@@ -32,6 +33,7 @@ export function AnniversaryBanner({ anniversary }: { anniversary: Anniversary })
         celebrate(anniversary);
       }}
       style={[styles.banner, { backgroundColor: color.tint.peach.bg }]}>
+      <SparkleStrip tint="peach" />
       <Icon name="heart" size={20} color={color.tint.peach.ink} />
       <Text variant="bodyStrong" tint="peach" style={{ flex: 1 }}>
         {message}
@@ -41,5 +43,5 @@ export function AnniversaryBanner({ anniversary }: { anniversary: Anniversary })
 }
 
 const styles = StyleSheet.create({
-  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, marginBottom: space.md },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, marginBottom: space.md, overflow: 'hidden' },
 });

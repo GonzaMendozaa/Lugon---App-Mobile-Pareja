@@ -5,8 +5,9 @@ import { MapView } from '@/components/map/MapView';
 import { type MapMarker } from '@/components/map/map-types';
 import { NavSheet } from '@/components/nav-sheet';
 import { Button, Chip, Tag, Text } from '@/components/ui';
-import { fetchRoute, formatDistance, formatDuration, type LatLng, type Route, searchPlaces, type TravelMode } from '@/lib/geo';
+import { fetchRoute, formatDistance, formatDuration, type LatLng, type Route, type TravelMode } from '@/lib/geo';
 import { getCurrentCoords } from '@/lib/location';
+import { findPlaces } from '@/lib/place-search';
 import { type DatePlan } from '@/store/store';
 import { space } from '@/theme/tokens';
 
@@ -46,9 +47,11 @@ export function RouteCard({ date, onLocated }: Props) {
     setBusy(true);
     setMessage('');
     try {
-      const [first] = await searchPlaces(query);
-      if (first) onLocated({ lat: first.lat, lng: first.lng });
-      else setMessage('No encontramos ese lugar. Editá la cita y marcá el punto en el mapa.');
+      const { places, approximate } = await findPlaces({ name: date.placeName, address: date.address });
+      const [first] = places;
+      // Un punto aproximado no se guarda solo: se elige al editar la cita.
+      if (first && !approximate) onLocated({ lat: first.lat, lng: first.lng });
+      else setMessage('No encontramos ese lugar exacto. Editá la cita para elegirlo o marcalo en el mapa.');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'No pudimos buscar ahora.');
     } finally {

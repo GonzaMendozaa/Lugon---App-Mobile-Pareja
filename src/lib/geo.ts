@@ -50,11 +50,21 @@ export function isValidCoords(lat: unknown, lng: unknown): boolean {
   return isFiniteNumber(lat) && isFiniteNumber(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 }
 
+/**
+ * Con el teléfono en horario argentino se prefieren (sin excluir al resto) los
+ * resultados de Argentina: "Obelisco" no debería llevar a Italia.
+ */
+function regionBias(): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  const argentina = zone.startsWith('America/Argentina') || zone === 'America/Buenos_Aires';
+  return argentina ? '&viewbox=-73.6,-21.8,-53.6,-55.1' : '';
+}
+
 /** Busca lugares por texto (hasta 5). Devuelve [] si el texto es muy corto. */
 export async function searchPlaces(query: string, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 3) return [];
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es&q=${encodeURIComponent(q)}`;
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es${regionBias()}&q=${encodeURIComponent(q)}`;
   const res = await fetchImpl(url, { headers: { 'User-Agent': USER_AGENT }, signal: withTimeout() });
   if (!res.ok) throw new Error('No pudimos buscar ahora. Probá de nuevo en un rato.');
   const data = (await res.json()) as { lat?: string; lon?: string; name?: string; display_name?: string }[];

@@ -68,7 +68,7 @@ export default function Recordatorios() {
 
       {groups.length === 0 ? (
         <Reveal index={1}>
-          <Empty icon="notifications-outline" title="Todo al día" text="Anoten lo que no quieren olvidarse." />
+          <Empty icon="notifications-outline" art="reminders" title="Todo al día" text="Anoten lo que no quieren olvidarse." />
           <Button label="Crear un recordatorio" icon="add" onPress={() => open()} />
         </Reveal>
       ) : (

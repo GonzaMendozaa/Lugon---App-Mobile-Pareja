@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { TogetherArt } from '@/components/art/tile-art';
 import { Button, Field, Reveal, Screen, Text } from '@/components/ui';
 import { maskDate, maskTime, parseDateTime } from '@/lib/date';
 import { useStore } from '@/store/store';
@@ -45,7 +46,11 @@ export default function Onboarding() {
             paddingVertical: space.huge,
             paddingHorizontal: space.xl,
             gap: space.sm,
+            overflow: 'hidden',
           }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: 175 }}>
+            <TogetherArt />
+          </View>
           <Text variant="display" tint="green" numberOfLines={2}>
             {nameA.trim() || 'Tú'} y {nameB.trim() || 'tu amor'}
           </Text>

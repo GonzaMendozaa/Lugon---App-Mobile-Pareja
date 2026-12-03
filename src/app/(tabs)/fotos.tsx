@@ -33,6 +33,7 @@ export default function Fotos() {
         <Reveal index={1}>
           <Empty
             icon="images-outline"
+            art="photos"
             title="Su primer momento"
             text="Guarden las fotos que quieran recordar. Las ven los dos."
           />

@@ -5,8 +5,9 @@ import { MapView } from '@/components/map/MapView';
 import { Button, Field, PressableScale, Sheet, Tag, Text } from '@/components/ui';
 import { type NewDate } from '@/data';
 import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
-import { type LatLng, type Place, searchPlaces } from '@/lib/geo';
+import { type LatLng, type Place } from '@/lib/geo';
 import { getCurrentCoords } from '@/lib/location';
+import { findPlaces } from '@/lib/place-search';
 import { type DatePlan } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { radius, space } from '@/theme/tokens';
@@ -37,10 +38,19 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   const [pin, setPin] = useState<LatLng | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** Aviso de la búsqueda: va junto al botón, no al final del formulario */
+  const [searchNote, setSearchNote] = useState('');
 
   const edit = (setter: (v: string) => void) => (v: string) => {
     setter(v);
     setError('');
+  };
+  // Al cambiar el lugar o la dirección, los resultados anteriores dejan de valer.
+  const editPlace = (setter: (v: string) => void) => (v: string) => {
+    setter(v);
+    setError('');
+    setSearchNote('');
+    setResults(null);
   };
 
   const useMyLocation = async () => {
@@ -50,21 +60,26 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
     if (result.ok) {
       setCoords({ lat: result.lat, lng: result.lng });
       setResults(null);
-      setError('');
+      setSearchNote('');
     } else {
-      setError(result.message);
+      setSearchNote(result.message);
     }
   };
 
   const search = async () => {
     setBusy(true);
-    setError('');
+    setSearchNote('');
+    setResults(null);
     try {
-      const found = await searchPlaces([placeName, address].filter(Boolean).join(' '));
-      setResults(found);
-      if (found.length === 0) setError('No encontramos ese lugar. Probá con otra dirección o marcalo en el mapa.');
+      const { places, approximate } = await findPlaces({ name: placeName, address });
+      setResults(places);
+      if (places.length === 0) {
+        setSearchNote('No encontramos ese lugar. Probá con calle, número y ciudad, pegá el enlace de Google Maps o marcalo en el mapa.');
+      } else if (approximate) {
+        setSearchNote('No apareció exacto: estos son los más parecidos. Si ninguno es, marcalo en el mapa.');
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No pudimos buscar ahora.');
+      setSearchNote(e instanceof Error ? e.message : 'No pudimos buscar ahora.');
     } finally {
       setBusy(false);
     }
@@ -75,6 +90,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
     if (!placeName.trim()) setPlaceName(place.name);
     if (!address.trim()) setAddress(place.label);
     setResults(null);
+    setSearchNote('');
   };
 
   const submit = () => {
@@ -113,6 +129,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
           onPress={() => {
             setCoords(pin);
             setResults(null);
+            setSearchNote('');
             setPicking(false);
           }}
         />
@@ -146,8 +163,8 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
           />
         </View>
       </View>
-      <Field label="Lugar (opcional)" value={placeName} onChangeText={edit(setPlaceName)} placeholder="Nombre del lugar" />
-      <Field label="Dirección (opcional)" value={address} onChangeText={edit(setAddress)} placeholder="Calle y número" />
+      <Field label="Lugar (opcional)" value={placeName} onChangeText={editPlace(setPlaceName)} placeholder="Nombre del lugar" />
+      <Field label="Dirección (opcional)" value={address} onChangeText={editPlace(setAddress)} placeholder="Calle y número, ciudad" />
 
       {coords ? (
         <View style={{ gap: space.sm }}>
@@ -166,6 +183,11 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
             disabled={busy || [placeName, address].join('').trim().length < 3}
             onPress={search}
           />
+          {searchNote ? (
+            <Text variant="label" tone="muted" accessibilityRole="alert">
+              {searchNote}
+            </Text>
+          ) : null}
           {results && results.length > 0 ? (
             <View style={{ gap: space.xs }}>
               <Text variant="caption" tone="muted">

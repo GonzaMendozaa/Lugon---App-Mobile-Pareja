@@ -5,7 +5,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/theme/theme-context';
 import { type TintName } from '@/theme/tokens';
@@ -204,3 +204,190 @@ export function VinylArt({ tint }: { tint: TintName }) {
     </Layer>
   );
 }
+
+const PIN = 'M0 8C-7-1-15-7-15-15A15 15 0 0 1 15-15C15-7 7-1 0 8Z';
+
+/** Miniatura de la fecha de una cita: loma, halo y un pin que asoma en la esquina. */
+export function DateStampArt({ tint }: { tint: TintName }) {
+  const { color } = useTheme();
+  const { ink } = color.tint[tint];
+  const paper = color.surface;
+
+  return (
+    <Layer>
+      <Canvas width={52} height={60} align="xMidYMid">
+        <Circle cx={26} cy={34} r={21} fill={paper} opacity={0.4} />
+        <Path d="M-6 53C8 44 20 52 30 52C40 52 46 45 58 46V66H-6Z" fill={ink} opacity={0.1} />
+        <Path d="M6 52C16 46 26 60 38 52" stroke={ink} strokeWidth={1} strokeDasharray="1 3" strokeLinecap="round" fill="none" opacity={0.5} />
+        <G transform={place(43, 13, 0.4, 10)}>
+          <Path d={PIN} fill={ink} opacity={0.85} />
+          <Path d={HEART} fill={paper} transform={place(0, -15, 0.16)} />
+        </G>
+        <Path d={SPARKLE} fill={ink} opacity={0.35} transform={place(9, 11, 0.4)} />
+      </Canvas>
+    </Layer>
+  );
+}
+
+/** Esquina de la tarjeta blanca "Lo que viene": mancha de color, camino y pin. */
+export function CardRouteArt({ tint }: { tint: TintName }) {
+  const { color } = useTheme();
+  const { bg, ink } = color.tint[tint];
+
+  return (
+    <View pointerEvents="none" style={styles.cardCorner} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Canvas width={140} height={104} align="xMaxYMin">
+        <Circle cx={112} cy={30} r={56} fill={bg} opacity={0.45} />
+        <Path d="M46 62C66 38 76 82 96 70C108 62 108 56 110 46" stroke={ink} strokeWidth={1.8} strokeDasharray="2 6" strokeLinecap="round" fill="none" opacity={0.45} />
+        <Circle cx={46} cy={62} r={3.5} fill={ink} opacity={0.45} />
+        <G transform="translate(112 36)">
+          <Path d={PIN} fill={ink} opacity={0.85} />
+          <Path d={HEART} fill={bg} transform={place(0, -15, 0.15)} />
+        </G>
+        <Path d={SPARKLE} fill={ink} opacity={0.3} transform={place(76, 22, 0.55)} />
+      </Canvas>
+    </View>
+  );
+}
+
+/** Detalle de una nota de color: un corazón dibujado a mano en la esquina. */
+export function NoteDoodle({ tint }: { tint: TintName }) {
+  const { color } = useTheme();
+  const { ink } = color.tint[tint];
+
+  return (
+    <View pointerEvents="none" style={styles.noteCorner} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Canvas width={70} height={60} align="xMaxYMin">
+        <Circle cx={60} cy={8} r={30} fill={color.surface} opacity={0.4} />
+        <Path d={HEART} fill="none" stroke={ink} strokeWidth={5} strokeLinejoin="round" opacity={0.3} transform={place(52, 18, 0.2, 14)} />
+        <Path d={SPARKLE} fill={ink} opacity={0.25} transform={place(30, 10, 0.45)} />
+      </Canvas>
+    </View>
+  );
+}
+
+/** Corazones y destellos a la derecha de un cartel angosto. */
+export function SparkleStrip({ tint }: { tint: TintName }) {
+  const { color } = useTheme();
+  const { ink } = color.tint[tint];
+  const paper = color.surface;
+
+  return (
+    <Layer>
+      <Canvas width={160} height={56} align="xMaxYMid">
+        <Circle cx={134} cy={28} r={34} fill={paper} opacity={0.35} />
+        <Path d={HEART} fill={ink} opacity={0.3} transform={place(134, 26, 0.26, 12)} />
+        <Path d={HEART} fill={paper} transform={place(108, 40, 0.14, -14)} />
+        <G fill={ink} opacity={0.3}>
+          <Path d={SPARKLE} transform={place(96, 16, 0.55)} />
+          <Path d={SPARKLE} transform={place(152, 46, 0.4)} />
+        </G>
+      </Canvas>
+    </Layer>
+  );
+}
+
+export type EmptyKind = 'photos' | 'dates' | 'music' | 'notes' | 'reminders' | 'search';
+
+const EMPTY_TINT: Record<EmptyKind, TintName> = {
+  photos: 'peach',
+  dates: 'green',
+  music: 'lilac',
+  notes: 'yellow',
+  reminders: 'lilac',
+  search: 'yellow',
+};
+
+/** Escena de una sección sin contenido. */
+export function EmptyArt({ kind }: { kind: EmptyKind }) {
+  const { color } = useTheme();
+  const { bg, ink } = color.tint[EMPTY_TINT[kind]];
+  const paper = color.surface;
+
+  const scene = {
+    photos: (
+      <>
+        <G transform="translate(84 68) rotate(-11)">
+          <Rect x={-31} y={-37} width={62} height={72} rx={6} fill={paper} stroke={ink} strokeWidth={1.5} />
+          <Rect x={-25} y={-31} width={50} height={48} rx={3} fill={bg} />
+          <Path d="M-25 17L-8-4L4 9L12 1L25 17Z" fill={ink} opacity={0.4} />
+        </G>
+        <G transform="translate(118 74) rotate(9)">
+          <Rect x={-31} y={-37} width={62} height={72} rx={6} fill={paper} stroke={ink} strokeWidth={1.5} />
+          <Rect x={-25} y={-31} width={50} height={48} rx={3} fill={bg} />
+          <Path d={HEART} fill={ink} opacity={0.85} transform={place(0, -6, 0.3)} />
+        </G>
+      </>
+    ),
+    dates: (
+      <>
+        <Path d="M42 96C64 66 76 112 100 98C118 88 100 74 108 62" stroke={ink} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" fill="none" />
+        <Circle cx={42} cy={96} r={5} fill={ink} />
+        <G transform={place(108, 52, 1.5)}>
+          <Path d={PIN} fill={ink} />
+          <Path d={HEART} fill={paper} transform={place(0, -15, 0.16)} />
+        </G>
+      </>
+    ),
+    music: (
+      <>
+        <Circle cx={100} cy={65} r={42} fill={ink} />
+        <G fill="none" stroke={bg} strokeWidth={0.8} opacity={0.4}>
+          <Circle cx={100} cy={65} r={34} />
+          <Circle cx={100} cy={65} r={26} />
+        </G>
+        <Circle cx={100} cy={65} r={17} fill={bg} />
+        <Path d={HEART} fill={ink} transform={place(100, 66, 0.13)} />
+        <G fill={ink} opacity={0.7}>
+          <Path d="M150 38V62A7 6 0 1 1 146 57V42L164 37V56A7 6 0 1 1 160 51V35Z" />
+        </G>
+      </>
+    ),
+    notes: (
+      <G transform="translate(100 66) rotate(-6)">
+        <Path d="M-34-42H20L36-26V42H-34Z" fill={paper} stroke={ink} strokeWidth={1.5} strokeLinejoin="round" />
+        <Path d="M20-42V-26H36" fill={bg} stroke={ink} strokeWidth={1.5} strokeLinejoin="round" />
+        <G stroke={ink} strokeWidth={3} strokeLinecap="round" opacity={0.4}>
+          <Path d="M-22-18H8" />
+          <Path d="M-22-4H22" />
+          <Path d="M-22 10H14" />
+        </G>
+        <Path d={HEART} fill={ink} opacity={0.85} transform={place(16, 28, 0.18, 12)} />
+      </G>
+    ),
+    reminders: (
+      <G transform="translate(100 66) rotate(12) scale(2.1)">
+        <Path d="M-16 9C-12 5-12 0-12-5C-12-14-7-19 0-19C7-19 12-14 12-5C12 0 12 5 16 9Z" fill={ink} />
+        <Circle cx={0} cy={-21} r={3} fill={ink} />
+        <Path d="M-5 13A5 5 0 0 0 5 13Z" fill={ink} />
+      </G>
+    ),
+    search: (
+      <>
+        <Circle cx={94} cy={58} r={28} fill={paper} stroke={ink} strokeWidth={6} />
+        <Path d="M115 79L136 100" stroke={ink} strokeWidth={8} strokeLinecap="round" />
+        <Path d={HEART} fill={ink} opacity={0.35} transform={place(94, 59, 0.24)} />
+      </>
+    ),
+  }[kind];
+
+  return (
+    <View style={styles.empty} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Canvas width={200} height={130} align="xMidYMid">
+        <Circle cx={100} cy={65} r={60} fill={bg} opacity={0.65} />
+        <G fill={ink} opacity={0.3}>
+          <Path d={SPARKLE} transform={place(32, 36, 0.8)} />
+          <Path d={SPARKLE} transform={place(170, 94, 0.65)} />
+          <Path d={SPARKLE} transform={place(158, 20, 0.45)} />
+        </G>
+        {scene}
+      </Canvas>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  cardCorner: { position: 'absolute', top: 0, right: 0, width: 140, height: 104 },
+  noteCorner: { position: 'absolute', top: 0, right: 0, width: 70, height: 60 },
+  empty: { width: 200, height: 130 },
+});

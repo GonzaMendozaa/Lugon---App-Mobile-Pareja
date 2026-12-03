@@ -56,7 +56,7 @@ export default function Notas() {
 
       {nothing ? (
         <Reveal index={1}>
-          <Empty icon="document-text-outline" title="Escriban algo" text="Listas, ideas y mensajes para los dos." />
+          <Empty icon="document-text-outline" art="notes" title="Escriban algo" text="Listas, ideas y mensajes para los dos." />
           <Button label="Escribir una nota" icon="add" onPress={() => create()} />
         </Reveal>
       ) : (
@@ -87,7 +87,7 @@ export default function Notas() {
           </Reveal>
 
           {filtering && found.length === 0 ? (
-            <Empty icon="search-outline" title="Nada por acá" text="Probá con otra palabra o etiqueta." />
+            <Empty icon="search-outline" art="search" title="Nada por acá" text="Probá con otra palabra o etiqueta." />
           ) : (
             <View style={{ paddingTop: space.md }}>
               {pinned.length > 0 ? (

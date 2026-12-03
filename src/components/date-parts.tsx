@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { PlanArt } from '@/components/art/tile-art';
+import { DateStampArt, PlanArt } from '@/components/art/tile-art';
 import { Icon, PressableScale, Tag, Text } from '@/components/ui';
 import { describeCountdown, MONTH_SHORT, toTimeInput } from '@/lib/date';
 import { type DatePlan } from '@/store/store';
@@ -24,7 +24,9 @@ export function DateBlock({ date, size = 'sm' }: { date: DatePlan; size?: 'sm' |
         paddingVertical: big ? space.md : 6,
         width: big ? 84 : 52,
         alignItems: 'center',
+        overflow: 'hidden',
       }}>
+      <DateStampArt tint={date.tint} />
       <Text variant={big ? 'label' : 'caption'} style={{ color: tint.ink }}>
         {MONTH_SHORT[d.getMonth()]}
       </Text>

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { NoteDoodle } from '@/components/art/tile-art';
 import { Avatar, Icon, PressableScale, Reveal, Text } from '@/components/ui';
 import { useCouple } from '@/data';
 import { extractLinks, stripLinks } from '@/lib/note-links';
@@ -28,6 +29,7 @@ function NoteCard({ note }: { note: Note }) {
       onPress={() => router.push({ pathname: '/nota/[id]', params: { id: note.id } })}
       scaleTo={0.97}
       style={[styles.card, { backgroundColor: tint?.bg ?? color.surface, borderColor: tint?.bg ?? color.border }]}>
+      {note.tint ? <NoteDoodle tint={note.tint} /> : null}
       {note.pinned ? <Icon name="pin" size={14} color={ink} /> : null}
       {note.title ? (
         <Text variant="heading" style={{ color: ink }} numberOfLines={2}>
@@ -115,7 +117,7 @@ export function NoteGrid({ notes }: { notes: Note[] }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   column: { flex: 1, gap: space.sm },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.md, gap: 6 },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.md, gap: 6, overflow: 'hidden' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
 });
