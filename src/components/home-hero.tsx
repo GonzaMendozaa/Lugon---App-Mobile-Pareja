@@ -1,9 +1,10 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Rolling, useCountUp } from '@/components/counter-motion';
 import { IconBadge } from '@/components/home-tile';
+import { LivingPhoto } from '@/components/living-photo';
 import { PressableScale, Tag, Text } from '@/components/ui';
 import { plural, timeTogether } from '@/lib/date';
 import { type Photo } from '@/store/store';
@@ -26,6 +27,7 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
   const { color } = useTheme();
   const now = useNow();
   const t = useMemo(() => timeTogether(startDate, now), [startDate, now]);
+  const days = useCountUp(t.totalDays);
 
   const fg = photo ? onPhoto.ink : color.tint.green.ink;
 
@@ -46,7 +48,7 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
       style={[styles.frame, { backgroundColor: color.tint.green.bg }]}>
       {photo ? (
         <>
-          <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+          <LivingPhoto uri={photo.uri} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: onPhoto.scrim }]} />
         </>
       ) : null}
@@ -58,7 +60,7 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
 
       <View style={{ gap: 2 }}>
         <Text variant="hero" style={{ color: fg }} accessibilityLabel={`${t.totalDays} días`}>
-          {t.totalDays.toLocaleString('es')}
+          {days.toLocaleString('es')}
         </Text>
         <Text variant="heading" style={{ color: fg }}>
           {plural(t.totalDays, 'día juntos', 'días juntos')}
@@ -66,9 +68,16 @@ export function HomeHero({ startDate, photo }: { startDate: string; photo?: Phot
         <Text variant="label" style={{ color: fg, opacity: 0.85, marginTop: space.sm }}>
           {detail}
         </Text>
-        <Text variant="label" style={{ color: fg, opacity: 0.85, fontVariant: ['tabular-nums'] }}>
-          {pad(t.hours)} h {pad(t.minutes)} min {pad(t.seconds)} s
-        </Text>
+        <View style={styles.clock}>
+          <Text variant="label" style={[styles.digits, { color: fg }]}>
+            {pad(t.hours)} h {pad(t.minutes)} min{' '}
+          </Text>
+          <Rolling value={pad(t.seconds)} style={[styles.digits, { color: fg }]} />
+          <Text variant="label" style={[styles.digits, { color: fg }]}>
+            {' '}
+            s
+          </Text>
+        </View>
       </View>
     </PressableScale>
   );
@@ -82,5 +91,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     overflow: 'hidden',
   },
+  clock: { flexDirection: 'row' },
+  digits: { opacity: 0.85, fontVariant: ['tabular-nums'] },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

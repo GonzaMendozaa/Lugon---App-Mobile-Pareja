@@ -131,7 +131,16 @@ export function useRemindersLocal(): RemindersApi {
     [removeReminder],
   );
 
-  return { reminders, add, update, toggle, remove };
+  const restoreReminder = useStore((s) => s.restoreReminder);
+  const restore: RemindersApi['restore'] = useCallback(
+    (reminder) => {
+      restoreReminder({ ...reminder, notificationIds: [] });
+      return syncAlert(reminder.id);
+    },
+    [restoreReminder],
+  );
+
+  return { reminders, add, update, toggle, remove, restore };
 }
 
 export function useNotesLocal(): NotesApi {
@@ -166,5 +175,7 @@ export function useSongsLocal(): SongsApi {
     [addSong, me, songs.length],
   );
 
-  return { songs, add, remove: removeSong };
+  const restore = useStore((s) => s.restoreSong);
+
+  return { songs, add, remove: removeSong, restore };
 }

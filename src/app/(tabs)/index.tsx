@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { AnniversaryBanner } from '@/components/anniversary-banner';
 import { HomeHero } from '@/components/home-hero';
 import { HomeTile } from '@/components/home-tile';
 import { ReminderRow } from '@/components/reminder-row';
 import { Button, Card, Icon, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
 import { useReminders } from '@/data';
+import { anniversaryToday } from '@/lib/anniversary';
 import { formatLong, formatShort } from '@/lib/date';
 import { useMinuteClock } from '@/lib/use-clock';
 import { useStore } from '@/store/store';
@@ -41,6 +43,7 @@ export default function Home() {
   );
 
   if (!couple) return null;
+  const anniversary = anniversaryToday(couple.startDate, new Date(now));
   // Las tres fotos más nuevas visten las tres tarjetas: la última va en el contador.
 
   return (
@@ -54,6 +57,8 @@ export default function Home() {
         </Text>
       </Reveal>
 
+      {anniversary ? <AnniversaryBanner message={anniversary} /> : null}
+
       <Reveal index={1}>
         <HomeHero startDate={couple.startDate} photo={photos[0]} />
       </Reveal>
@@ -63,6 +68,7 @@ export default function Home() {
           icon="calendar"
           tint="yellow"
           photo={photos[1]}
+          delay={2500}
           label="Próxima cita"
           value={nextDate ? `${new Date(nextDate.when).getDate()} ${MONTHS[new Date(nextDate.when).getMonth()]}` : 'Sin planes'}
           caption={nextDate ? nextDate.title : 'Planeen algo'}
@@ -73,6 +79,7 @@ export default function Home() {
           icon="notifications"
           tint="lilac"
           photo={photos[2]}
+          delay={5000}
           label="Hoy"
           value={String(todayReminders.length)}
           caption={todayReminders.length === 1 ? 'recordatorio' : 'recordatorios'}

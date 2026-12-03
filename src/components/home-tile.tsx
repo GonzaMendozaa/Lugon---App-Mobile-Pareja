@@ -1,6 +1,6 @@
-import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { LivingPhoto } from '@/components/living-photo';
 import { Icon, type IconName, PressableScale, Text } from '@/components/ui';
 import { type Photo } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
@@ -26,10 +26,12 @@ type Props = {
   caption: string;
   accessibilityLabel: string;
   onPress: () => void;
+  /** Desfase del movimiento de la foto */
+  delay?: number;
 };
 
 /** Acceso cuadrado de Inicio. */
-export function HomeTile({ icon, tint, photo, label, value, caption, accessibilityLabel, onPress }: Props) {
+export function HomeTile({ icon, tint, photo, label, value, caption, accessibilityLabel, onPress, delay }: Props) {
   const { color } = useTheme();
   const fg = photo ? onPhoto.ink : color.tint[tint].ink;
   return (
@@ -40,7 +42,7 @@ export function HomeTile({ icon, tint, photo, label, value, caption, accessibili
       style={[styles.tile, { backgroundColor: color.tint[tint].bg }]}>
       {photo ? (
         <>
-          <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+          <LivingPhoto uri={photo.uri} delay={delay} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: onPhoto.scrimStrong }]} />
         </>
       ) : null}

@@ -11,7 +11,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { HeartRainHost } from '@/components/heart-rain';
 import { ReminderWatcher } from '@/components/reminder-watcher';
+import { ToastHost } from '@/components/ui';
 import { useHydrated, useStore } from '@/store/store';
 import { ThemeProvider, useTheme } from '@/theme/theme-context';
 
@@ -61,6 +63,8 @@ export default function RootLayout() {
       <ThemeProvider>
         <Shell />
         <ReminderWatcher />
+        <ToastHost />
+        <HeartRainHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

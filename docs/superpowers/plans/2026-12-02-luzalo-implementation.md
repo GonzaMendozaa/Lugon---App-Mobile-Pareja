@@ -34,6 +34,7 @@ Cada pantalla usa la interfaz de repositorio, no el store directamente.
 - [x] 3.4 Notas: masonry, búsqueda sin acentos, etiquetas, fijadas, checklists, colores, editor con guardado automático.
 - [x] 3.4b Notas: secciones opcionales para agrupar y vista previa de enlaces (mapa y "Comenzar" en ubicaciones, miniatura en YouTube). Pendiente: resolver enlaces cortos de mapas en web (necesita la función de servidor de la Fase 5) y probar en celular real.
 - [x] 3.5 Recordatorios: grupos por día, casillas, notificación local en móvil, aviso en web. Avisos anticipados configurables (N horas, días o semanas antes, varios por recordatorio). Las notificaciones del celular falta probarlas en un dispositivo real (5.5).
+- [x] 3.5b Animaciones y microinteracciones: tilde y listas, barra y botón "+", hojas arrastrables, deslizar filas con Deshacer, visor de fotos (deslizar, zoom, agrandado), contador, fotos en movimiento y aniversarios. Vibración y gestos falta probarlos en un celular real.
 - [ ] 3.6 Revisión en web (390 y 1280 px) y en móvil.
 
 ## Fase 4: Supabase

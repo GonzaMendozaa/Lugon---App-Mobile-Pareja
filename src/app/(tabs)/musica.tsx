@@ -3,7 +3,7 @@ import { type ScrollViewInstance, View } from 'react-native';
 
 import { SongFeature, SongRow } from '@/components/song-parts';
 import { SongSheet } from '@/components/song-sheet';
-import { Button, Empty, Heading, IconButton, Reveal, Screen, SectionLabel } from '@/components/ui';
+import { Button, Empty, Heading, IconButton, Reveal, Screen, SectionLabel, showToast, SwipeRow } from '@/components/ui';
 import { useSongs } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { mixHex } from '@/theme/color';
@@ -12,7 +12,7 @@ import { space } from '@/theme/tokens';
 
 export default function Musica() {
   const { color } = useTheme();
-  const { songs, add, remove } = useSongs();
+  const { songs, add, remove, restore } = useSongs();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -27,6 +27,15 @@ export default function Musica() {
       remove(featured.id);
       setSelectedId(null);
     }
+  };
+
+  const removeWithUndo = (id: string) => {
+    const index = songs.findIndex((s) => s.id === id);
+    const song = songs[index];
+    if (!song) return;
+    remove(id);
+    if (selectedId === id) setSelectedId(null);
+    showToast(`Se borró "${song.title}"`, () => restore(song, index));
   };
 
   return (
@@ -57,15 +66,19 @@ export default function Musica() {
               <SectionLabel>Su playlist</SectionLabel>
               <View style={{ gap: space.xs }}>
                 {songs.map((s) => (
-                  <SongRow
+                  <SwipeRow
                     key={s.id}
-                    song={s}
-                    active={s.id === featured.id}
-                    onPress={() => {
-                      setSelectedId(s.id);
-                      scrollRef.current?.scrollTo({ y: 0, animated: true });
-                    }}
-                  />
+                    background={background}
+                    left={{ label: 'Borrar', icon: 'trash-outline', onTrigger: () => removeWithUndo(s.id) }}>
+                    <SongRow
+                      song={s}
+                      active={s.id === featured.id}
+                      onPress={() => {
+                        setSelectedId(s.id);
+                        scrollRef.current?.scrollTo({ y: 0, animated: true });
+                      }}
+                    />
+                  </SwipeRow>
                 ))}
               </View>
             </Reveal>

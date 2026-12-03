@@ -1,0 +1,43 @@
+import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+
+import { celebrate } from '@/components/heart-rain';
+import { Icon, PressableScale, Text } from '@/components/ui';
+import { haptic } from '@/lib/haptics';
+import { useTheme } from '@/theme/theme-context';
+import { radius, space } from '@/theme/tokens';
+
+/** Último día en que ya llovieron solos los corazones (mientras la app siga abierta). */
+let celebrated = '';
+
+/** Cartel del aniversario. Los corazones caen al verlo por primera vez y al tocarlo. */
+export function AnniversaryBanner({ message }: { message: string }) {
+  const { color } = useTheme();
+
+  useEffect(() => {
+    const today = new Date().toDateString();
+    if (celebrated === today) return;
+    celebrated = today;
+    celebrate();
+  }, []);
+
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`${message}. Festejar`}
+      onPress={() => {
+        haptic.success();
+        celebrate();
+      }}
+      style={[styles.banner, { backgroundColor: color.tint.peach.bg }]}>
+      <Icon name="heart" size={20} color={color.tint.peach.ink} />
+      <Text variant="bodyStrong" tint="peach" style={{ flex: 1 }}>
+        {message}
+      </Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, marginBottom: space.md },
+});

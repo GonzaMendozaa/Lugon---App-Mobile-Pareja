@@ -123,6 +123,8 @@ interface State {
 
   addSong: (s: Omit<Song, 'id' | 'createdAt'>) => void;
   removeSong: (id: string) => void;
+  /** Vuelve a poner una canción borrada en el lugar donde estaba */
+  restoreSong: (s: Song, index: number) => void;
 
   addDate: (d: Omit<DatePlan, 'id'>) => void;
   updateDate: (id: string, patch: Partial<DatePlan>) => void;
@@ -131,6 +133,7 @@ interface State {
   addReminder: (r: Omit<Reminder, 'id' | 'done'>) => string;
   updateReminder: (id: string, patch: Partial<Reminder>) => void;
   removeReminder: (id: string) => void;
+  restoreReminder: (r: Reminder) => void;
 
   /** Crea o reemplaza la nota con ese id */
   saveNote: (n: Omit<Note, 'updatedAt'>) => void;
@@ -179,6 +182,13 @@ export const useStore = create<State>()(
       addSong: (song) =>
         set((s) => ({ songs: [{ ...song, id: uid(), createdAt: now() }, ...s.songs] })),
       removeSong: (id) => set((s) => ({ songs: s.songs.filter((x) => x.id !== id) })),
+      restoreSong: (song, index) =>
+        set((s) => {
+          if (s.songs.some((x) => x.id === song.id)) return s;
+          const songs = [...s.songs];
+          songs.splice(index, 0, song);
+          return { songs };
+        }),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) =>
@@ -195,6 +205,8 @@ export const useStore = create<State>()(
           reminders: s.reminders.map((r) => (r.id === id ? { ...r, ...patch } : r)),
         })),
       removeReminder: (id) => set((s) => ({ reminders: s.reminders.filter((r) => r.id !== id) })),
+      restoreReminder: (reminder) =>
+        set((s) => (s.reminders.some((r) => r.id === reminder.id) ? s : { reminders: [...s.reminders, reminder] })),
 
       saveNote: (n) =>
         set((s) => {

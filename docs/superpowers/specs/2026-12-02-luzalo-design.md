@@ -106,3 +106,7 @@ A construir: tema por tokens, componentes, navegación y los seis módulos.
 - Viabilidad de vistas previas de Spotify (Fase 5).
 - Si el uso de Nominatim/OSRM públicos deja de alcanzar, pasar a un proveedor con clave detrás de la función de servidor.
 - Nombre definitivo: se queda "Luzalo".
+
+## Animaciones y microinteracciones
+
+Tilde con rebote y vibración; las listas se reacomodan solas. Barra con indicador que se desliza y botón "+" que gira y despliega opciones. Hojas que se cierran arrastrando. Filas deslizables con "Deshacer". Fotos: deslizar, zoom y apertura desde la miniatura. Contador que sube al abrir, segundos que ruedan, fondos de Inicio con movimiento lento y lluvia de corazones en meses y años. Todo respeta "reducir movimiento".

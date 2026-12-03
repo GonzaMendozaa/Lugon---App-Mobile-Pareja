@@ -20,6 +20,7 @@ export interface SongsApi {
   songs: Song[];
   add: (input: NewSong) => void;
   remove: (id: string) => void;
+  restore: (song: Song, index: number) => void;
 }
 
 export type NewReminder = Pick<Reminder, 'title' | 'when' | 'advance'>;
@@ -31,6 +32,8 @@ export interface RemindersApi {
   update: (id: string, input: NewReminder) => Promise<boolean>;
   toggle: (id: string) => Promise<boolean>;
   remove: (id: string) => void;
+  /** Deshace un borrado y vuelve a programar sus avisos */
+  restore: (reminder: Reminder) => Promise<boolean>;
 }
 
 export type NoteDraft = Omit<Note, 'updatedAt'>;

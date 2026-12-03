@@ -4,7 +4,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { LinkPreview } from '@/components/link-preview';
 import { SectionSheet } from '@/components/section-sheet';
-import { Button, Chip, Icon, IconButton, PressableScale, Screen, SectionLabel, Text } from '@/components/ui';
+import { Button, CheckBox, Chip, Icon, IconButton, PressableScale, Screen, SectionLabel, Text } from '@/components/ui';
 import { type NoteDraft, useCouple, useNotes } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
@@ -134,14 +134,14 @@ export function NoteEditor({ initial }: { initial: NoteDraft }) {
       <View style={{ gap: space.xs }}>
         {draft.items.map((item) => (
           <View key={item.id} style={styles.item}>
-            <PressableScale
-              accessibilityRole="checkbox"
-              accessibilityLabel={item.text || 'Ítem vacío'}
-              accessibilityState={{ checked: item.done }}
-              hitSlop={8}
-              onPress={() => setItem(item.id, { done: !item.done })}>
-              <Icon name={item.done ? 'checkbox' : 'square-outline'} size={22} color={ink} />
-            </PressableScale>
+            <CheckBox
+              square
+              size={22}
+              color={ink}
+              checked={item.done}
+              label={item.text || 'Ítem vacío'}
+              onPress={() => setItem(item.id, { done: !item.done })}
+            />
             <TextInput
               accessibilityLabel="Ítem de la lista"
               value={item.text}

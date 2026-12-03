@@ -1,23 +1,20 @@
-import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { PhotoViewer } from '@/components/photo-viewer';
 import { Avatar, Button, Empty, Field, IconButton, Reveal, Screen, Text } from '@/components/ui';
 import { useCouple, usePhotos } from '@/data';
 import { formatShort } from '@/lib/date';
 import { confirmAsync } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
-import { useTheme } from '@/theme/theme-context';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 
 export default function PhotoDetail() {
-  const { color } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { photos, update, remove } = usePhotos();
   const { nameOf } = useCouple();
-  const photo = photos.find((p) => p.id === id);
-  const [draft, setDraft] = useState<string | null>(null);
+  const index = photos.findIndex((p) => p.id === id);
+  const photo = photos[index];
 
   if (!photo) {
     return (
@@ -28,11 +25,11 @@ export default function PhotoDetail() {
     );
   }
 
-  const caption = draft ?? photo.caption;
   const ratio = photo.width && photo.height ? Math.min(1.4, Math.max(0.7, photo.width / photo.height)) : 1;
-  const saveCaption = () => {
-    if (draft !== null && draft !== photo.caption) update(photo.id, { caption: draft.trim() });
-    setDraft(null);
+  // Cambiar el parámetro reemplaza la foto sin apilar pantallas.
+  const step = (direction: -1 | 1) => {
+    const next = photos[index + direction];
+    if (next) router.setParams({ id: next.id });
   };
 
   const onDelete = async () => {
@@ -49,11 +46,17 @@ export default function PhotoDetail() {
         <IconButton icon="trash-outline" label="Eliminar foto" filled onPress={onDelete} />
       </View>
 
-      <Reveal>
-        <View style={{ aspectRatio: ratio, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.surfaceMuted }}>
-          <Image source={{ uri: photo.uri }} style={{ flex: 1 }} contentFit="cover" transition={250} />
+      <PhotoViewer photo={photo} ratio={ratio} hasPrevious={index > 0} hasNext={index < photos.length - 1} onStep={step} />
+
+      {photos.length > 1 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg, paddingTop: space.md }}>
+          <IconButton icon="chevron-back" label="Foto anterior" onPress={() => step(-1)} />
+          <Text variant="label" tone="muted">
+            {index + 1} de {photos.length}
+          </Text>
+          <IconButton icon="chevron-forward" label="Foto siguiente" onPress={() => step(1)} />
         </View>
-      </Reveal>
+      ) : null}
 
       <Reveal index={1} style={{ gap: space.lg, paddingTop: space.xl }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -63,10 +66,10 @@ export default function PhotoDetail() {
           </Text>
         </View>
         <Field
+          key={photo.id}
           label="Pie de foto"
-          value={caption}
-          onChangeText={setDraft}
-          onBlur={saveCaption}
+          value={photo.caption}
+          onChangeText={(caption) => update(photo.id, { caption })}
           placeholder="¿Qué recuerdan de este momento?"
           multiline
         />

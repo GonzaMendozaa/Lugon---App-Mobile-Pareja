@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { ReminderRow } from '@/components/reminder-row';
 import { ReminderSheet } from '@/components/reminder-sheet';
-import { Button, Card, Empty, Heading, IconButton, Reveal, Screen, SectionLabel, Text } from '@/components/ui';
+import { Button, Card, Empty, Heading, IconButton, Reveal, Screen, SectionLabel, showToast, Text } from '@/components/ui';
 import { useReminders } from '@/data';
 import { formatLong } from '@/lib/date';
 import { goBack } from '@/lib/nav';
@@ -17,7 +18,7 @@ import { space } from '@/theme/tokens';
 const NO_ALERT = 'Se guardó, pero no va a sonar: activen las notificaciones de Luzalo en los ajustes.';
 
 export default function Recordatorios() {
-  const { reminders, add, update, toggle, remove } = useReminders();
+  const { reminders, add, update, toggle, remove, restore } = useReminders();
   const { add: addParam } = useLocalSearchParams<{ add?: string }>();
   const now = useMinuteClock();
   /** null = cerrada; {} = crear; {reminder} = editar */
@@ -36,6 +37,11 @@ export default function Recordatorios() {
   };
 
   const report = async (scheduled: Promise<boolean>) => setNotice((await scheduled) ? '' : NO_ALERT);
+
+  const removeWithUndo = (r: Reminder) => {
+    remove(r.id);
+    showToast(`Se borró "${r.title}"`, () => void report(restore(r)));
+  };
 
   const groups = groupReminders(reminders, now);
   const pending = reminders.filter((r) => !r.done).length;
@@ -67,22 +73,26 @@ export default function Recordatorios() {
         </Reveal>
       ) : (
         groups.map((group, i) => (
-          <Reveal key={group.key} index={Math.min(i + 1, 6)}>
-            <SectionLabel>{group.title}</SectionLabel>
-            <Card style={{ gap: space.md }}>
-              {group.items.map((r) => (
-                <ReminderRow
-                  key={r.id}
-                  reminder={r}
+          <Animated.View key={group.key} layout={LinearTransition}>
+            <Reveal index={Math.min(i + 1, 6)}>
+              <SectionLabel>{group.title}</SectionLabel>
+              <Card style={{ gap: space.md }}>
+                {group.items.map((r) => (
+                  <Animated.View key={r.id} entering={FadeIn} exiting={FadeOut.duration(150)} layout={LinearTransition}>
+                    <ReminderRow
+                      reminder={r}
+                      onRemove={() => removeWithUndo(r)}
                   // En Atrasados y Hechos el grupo no dice el día, así que se muestra completo.
                   detail={group.key === 'overdue' || group.key === 'done' ? formatLong(r.when) : undefined}
                   late={!r.done && new Date(r.when).getTime() < now}
                   onToggle={() => report(toggle(r.id))}
-                  onOpen={() => open(r)}
-                />
-              ))}
-            </Card>
-          </Reveal>
+                      onOpen={() => open(r)}
+                    />
+                  </Animated.View>
+                ))}
+              </Card>
+            </Reveal>
+          </Animated.View>
         ))
       )}
 
