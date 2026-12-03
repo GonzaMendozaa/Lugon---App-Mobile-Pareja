@@ -73,33 +73,60 @@ export interface TimeTogether {
   seconds: number;
 }
 
+const DAY_MS = 86_400_000;
+
+/** Suma `n` meses; si el día no existe en el mes destino, usa el último día (31 ene + 1 mes = 29 feb). */
+function addMonthsClamped(date: Date, n: number): Date {
+  const result = new Date(date);
+  const day = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() + n);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(day, lastDay));
+  return result;
+}
+
+const secondsOfDay = (d: Date) => d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+
+/** Días de calendario entre dos fechas (sin hora), inmune a cambios de horario de verano. */
+const calendarDays = (from: Date, to: Date) =>
+  Math.round(
+    (Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
+      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) /
+      DAY_MS,
+  );
+
 /** Tiempo transcurrido desde `start` hasta `now` (aritmética de calendario). */
 export function timeTogether(startIso: string, now: Date = new Date()): TimeTogether {
   const start = new Date(startIso);
-  const diffMs = Math.max(0, now.getTime() - start.getTime());
-  const totalDays = Math.floor(diffMs / 86_400_000);
-  const rest = diffMs - totalDays * 86_400_000;
-  const hours = Math.floor(rest / 3_600_000);
-  const minutes = Math.floor((rest % 3_600_000) / 60_000);
-  const seconds = Math.floor((rest % 60_000) / 1000);
+  if (now.getTime() <= start.getTime()) {
+    return { years: 0, months: 0, days: 0, totalDays: 0, hours: 0, minutes: 0, seconds: 0 };
+  }
 
-  let years = now.getFullYear() - start.getFullYear();
-  let months = now.getMonth() - start.getMonth();
-  let days = now.getDate() - start.getDate();
-  if (days < 0) {
-    months -= 1;
-    days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+  const startSecs = secondsOfDay(start);
+  const nowSecs = secondsOfDay(now);
+  const beforeTimeOfDay = nowSecs < startSecs;
+
+  const totalDays = calendarDays(start, now) - (beforeTimeOfDay ? 1 : 0);
+  const sinceDaySecs = (nowSecs - startSecs + 86_400) % 86_400;
+
+  let totalMonths = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+  let anchor = addMonthsClamped(start, totalMonths);
+  if (anchor.getTime() > now.getTime()) {
+    totalMonths -= 1;
+    anchor = addMonthsClamped(start, totalMonths);
   }
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-  if (diffMs === 0 || years < 0) {
-    years = 0;
-    months = 0;
-    days = 0;
-  }
-  return { years, months, days, totalDays, hours, minutes, seconds };
+  const days = calendarDays(anchor, now) - (nowSecs < secondsOfDay(anchor) ? 1 : 0);
+
+  return {
+    years: Math.floor(totalMonths / 12),
+    months: totalMonths % 12,
+    days,
+    totalDays,
+    hours: Math.floor(sinceDaySecs / 3600),
+    minutes: Math.floor((sinceDaySecs % 3600) / 60),
+    seconds: sinceDaySecs % 60,
+  };
 }
 
 export const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);

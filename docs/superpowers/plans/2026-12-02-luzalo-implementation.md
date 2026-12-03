@@ -19,9 +19,9 @@ Spec: `docs/superpowers/specs/2026-12-02-luzalo-design.md`. Cada fase termina co
 
 ## Fase 2: onboarding, contador e Inicio
 
-- [ ] 2.1 Onboarding: nombres, fecha (y hora) de inicio, validación.
-- [ ] 2.2 Inicio: marco de foto protagonista con contador encima, desglose, reloj en vivo, próxima cita y recordatorios de hoy.
-- [ ] 2.3 Pruebas de `timeTogether` (mismo día, cambio de mes, bisiesto, futura bloqueada).
+- [x] 2.1 Onboarding: nombres, fecha (y hora) de inicio, validación.
+- [x] 2.2 Inicio: marco de foto protagonista con contador encima, desglose, reloj en vivo, próxima cita y recordatorios de hoy.
+- [x] 2.3 Pruebas de `timeTogether` (mismo día, cambio de mes, bisiesto, futura bloqueada).
 
 ## Fase 3: módulos sobre la capa local
 
