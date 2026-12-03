@@ -14,6 +14,14 @@ Un solo código (Expo + React Native + Expo Router) para Android, iOS y web.
 
 ## Correr en local
 
+En esta máquina el disco C: está casi lleno. Antes de trabajar, en cada terminal nueva cargá el entorno que manda cachés y temporales a D: (PowerShell):
+
+```powershell
+. .\scripts\dev-env.ps1
+```
+
+Después:
+
 ```bash
 npm install
 npm run web        # navegador
