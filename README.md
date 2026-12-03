@@ -35,7 +35,7 @@ Copiá `.env.example` a `.env` y completá los valores de Supabase. `.env` nunca
 | Variable | Descripción |
 | --- | --- |
 | `EXPO_PUBLIC_SUPABASE_URL` | URL del proyecto de Supabase |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Clave `anon` (pública; la seguridad la dan las reglas RLS) |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave `sb_publishable_...` (pública; la seguridad la dan las reglas RLS) |
 
 La clave `service_role` no se usa en la app ni va al repo.
 
@@ -59,4 +59,20 @@ En el panel de Netlify (Site configuration > Environment variables) cargá las d
 
 ## Móvil
 
-Los builds de Android e iOS salen por EAS, aparte de Netlify, desde este mismo repo.
+Los builds de Android e iOS salen por EAS, aparte de Netlify, desde este mismo repo. Las variables de Supabase están cargadas en el entorno `preview` de EAS.
+
+APK para instalar en Android:
+
+```bash
+npx eas-cli@latest build -p android --profile preview
+```
+
+Actualización sin reinstalar (solo cambios de código, estilos e imágenes):
+
+```bash
+npx eas-cli@latest update --channel preview --environment preview --platform android --message "qué cambió"
+```
+
+La app descarga la actualización al abrirse y la aplica la próxima vez que se abre.
+
+Si cambia algo nativo (una librería con código nativo, permisos, ícono, `app.json` > plugins o la versión de Expo), hay que **subir `version` en `app.json`** y compilar e instalar una APK nueva. La política `runtimeVersion: appVersion` usa ese número para no mandar código incompatible a una APK vieja.

@@ -41,7 +41,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Luzalo necesita acceso a tus fotos para guardar sus recuerdos."
+          "photosPermission": "Luzalo necesita acceso a tus fotos para guardar sus recuerdos.",
+          "cameraPermission": "Luzalo usa la cámara para sacar fotos de sus momentos.",
+          "microphonePermission": false
         }
       ],
       [
@@ -55,6 +57,18 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d04a0115-3588-43ec-932f-6317f6f1494e"
+      }
+    },
+    "owner": "gonzaa5",
+    "updates": {
+      "url": "https://u.expo.dev/d04a0115-3588-43ec-932f-6317f6f1494e"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }
