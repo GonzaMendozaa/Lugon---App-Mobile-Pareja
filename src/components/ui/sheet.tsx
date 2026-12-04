@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -11,6 +11,7 @@ import { layout, motion, radius, space } from '@/theme/tokens';
 
 import { IconButton } from './controls';
 import { Icon, type IconName } from './icon';
+import { KeyboardAvoid } from './keyboard';
 import { Text } from './text';
 
 /** Cuánto hay que arrastrar (o con qué velocidad) para cerrar. */
@@ -59,9 +60,7 @@ export function Sheet({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       {/* El Modal es otra raíz nativa: los gestos necesitan la suya. */}
       <GestureHandlerRootView style={styles.root}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.backdrop, { backgroundColor: color.overlay }]}>
+        <KeyboardAvoid style={[styles.backdrop, { backgroundColor: color.overlay }]}>
           <Pressable accessibilityLabel="Cerrar" style={StyleSheet.absoluteFill} onPress={onClose} />
           <Animated.View style={[styles.sheet, { backgroundColor: color.background }, dragStyle]}>
             <GestureDetector gesture={pan}>
@@ -81,7 +80,7 @@ export function Sheet({
               {children}
             </ScrollView>
           </Animated.View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoid>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -112,6 +111,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.xl,
     paddingTop: space.md,
     maxHeight: '90%',
+    flexShrink: 1,
     width: '100%',
     maxWidth: layout.maxWidth,
     alignSelf: 'center',

@@ -5,6 +5,7 @@ import { useTheme } from '@/theme/theme-context';
 import { font, radius, space, type TintName } from '@/theme/tokens';
 
 import { Icon, type IconName } from './icon';
+import { Dots } from './loading';
 import { PressableScale } from './motion';
 import { Text } from './text';
 
@@ -14,12 +15,15 @@ export function Button({
   variant = 'primary',
   icon,
   disabled,
+  loading,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost';
   icon?: IconName;
   disabled?: boolean;
+  /** Muestra la animación de espera y no deja volver a tocar */
+  loading?: boolean;
 }) {
   const { color } = useTheme();
   const bg = variant === 'primary' ? color.ink : variant === 'secondary' ? color.surface : 'transparent';
@@ -28,18 +32,18 @@ export function Button({
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
       onPress={onPress}
       style={[
         styles.button,
         {
           backgroundColor: bg,
           borderColor: variant === 'secondary' ? color.border : 'transparent',
-          opacity: disabled ? 0.45 : 1,
+          opacity: disabled && !loading ? 0.45 : 1,
         },
       ]}>
-      {icon ? <Icon name={icon} size={18} color={fg} /> : null}
+      {loading ? <Dots color={fg} size={6} /> : icon ? <Icon name={icon} size={18} color={fg} /> : null}
       <Text variant="bodyStrong" style={{ color: fg }}>
         {label}
       </Text>

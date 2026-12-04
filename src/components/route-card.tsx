@@ -98,8 +98,9 @@ export function RouteCard({ date, onLocated }: Props) {
         <Button
           variant="secondary"
           icon="search-outline"
-          label={busy ? 'Buscando…' : 'Ubicar en el mapa'}
-          disabled={busy || query.length < 3}
+          label="Ubicar en el mapa"
+          loading={busy}
+          disabled={query.length < 3}
           onPress={locate}
         />
         <Button icon="navigate-outline" label="Comenzar" disabled={query.length < 3} onPress={() => setNavOpen(true)} />
@@ -143,8 +144,8 @@ export function RouteCard({ date, onLocated }: Props) {
           <Button
             variant="secondary"
             icon="trail-sign-outline"
-            label={busy ? 'Calculando…' : route ? 'Actualizar' : 'Ver trayecto'}
-            disabled={busy}
+            label={route ? 'Actualizar' : 'Ver trayecto'}
+            loading={busy}
             onPress={() => load(mode, null)}
           />
         </View>

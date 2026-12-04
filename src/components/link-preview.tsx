@@ -94,8 +94,8 @@ export function LinkPreview({ link }: { link: NoteLink }) {
         <Button
           variant="secondary"
           icon="map-outline"
-          label={busy ? 'Buscando…' : 'Ver en el mapa'}
-          disabled={busy}
+          label="Ver en el mapa"
+          loading={busy}
           onPress={locate}
         />
       ) : null}

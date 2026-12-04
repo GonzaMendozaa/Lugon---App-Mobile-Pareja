@@ -13,7 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { CelebrationHost } from '@/components/celebration';
 import { ReminderWatcher } from '@/components/reminder-watcher';
-import { ToastHost } from '@/components/ui';
+import { KeyboardRoot, ToastHost } from '@/components/ui';
 import { useHydrated, useStore } from '@/store/store';
 import { ThemeProvider, useTheme } from '@/theme/theme-context';
 
@@ -28,7 +28,6 @@ function Shell() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.background } }}>
         <Stack.Protected guard={hasCouple}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="recordatorios" />
           <Stack.Screen name="foto/[id]" options={{ animation: 'fade' }} />
           <Stack.Screen name="cita/[id]" />
           <Stack.Screen name="nota/[id]" />
@@ -62,12 +61,14 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider>
-        <Shell />
-        <ReminderWatcher />
-        <ToastHost />
-        <CelebrationHost />
-      </ThemeProvider>
+      <KeyboardRoot>
+        <ThemeProvider>
+          <Shell />
+          <ReminderWatcher />
+          <ToastHost />
+          <CelebrationHost />
+        </ThemeProvider>
+      </KeyboardRoot>
     </GestureHandlerRootView>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AdvancePicker } from '@/components/advance-picker';
-import { Button, Chip, Field, Sheet, Text } from '@/components/ui';
+import { Button, Chip, Field, Sheet, showToast, Text } from '@/components/ui';
 import { type NewReminder } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
@@ -52,6 +52,7 @@ export function ReminderSheet({ visible, onClose, onSubmit, initial, onDelete }:
     // Un horario pasado solo se acepta si no se cambió (editar el texto de uno atrasado).
     if (when.getTime() <= Date.now() && iso !== initial?.when) return setError('Ese horario ya pasó.');
     onSubmit({ title: title.trim(), when: iso, advance });
+    showToast(initial ? 'Cambios guardados' : 'Recordatorio guardado');
     onClose();
   };
 

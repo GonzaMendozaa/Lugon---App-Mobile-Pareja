@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Field, PressableScale, Sheet, Text } from '@/components/ui';
+import { Button, Dots, Field, PressableScale, Sheet, showToast, Text } from '@/components/ui';
 import { type NewSong } from '@/data';
 import { normalizeUrl } from '@/lib/links';
 import { persistImage } from '@/lib/photos';
@@ -25,6 +25,7 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
   const [note, setNote] = useState('');
   const [coverUri, setCoverUri] = useState<string | undefined>();
   const [error, setError] = useState('');
+  const [loadingCover, setLoadingCover] = useState(false);
 
   const edit = (setter: (v: string) => void) => (v: string) => {
     setter(v);
@@ -46,13 +47,20 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
   };
 
   const pickCover = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
-    if (!result.canceled && result.assets[0]) setCoverUri(persistImage(result.assets[0].uri));
+    setLoadingCover(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) setCoverUri(await persistImage(result.assets[0].uri));
+    } catch {
+      setError('No pudimos cargar la portada. Probá de nuevo.');
+    } finally {
+      setLoadingCover(false);
+    }
   };
 
   const submit = () => {
@@ -64,6 +72,7 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
       link = normalized;
     }
     onSubmit({ title: title.trim(), artist: artist.trim(), url: link, note: note.trim(), coverUri });
+    showToast('Canción guardada');
     close();
   };
 
@@ -74,7 +83,9 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
         accessibilityLabel={coverUri ? 'Cambiar portada' : 'Agregar portada'}
         onPress={pickCover}
         style={[styles.cover, { backgroundColor: color.surface, borderColor: color.border }]}>
-        {coverUri ? (
+        {loadingCover ? (
+          <Dots />
+        ) : coverUri ? (
           <Image source={{ uri: coverUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
           <View style={{ alignItems: 'center', gap: 2 }}>
@@ -108,7 +119,7 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
           {error}
         </Text>
       ) : null}
-      <Button label="Guardar canción" icon="musical-notes-outline" onPress={submit} />
+      <Button label="Guardar canción" icon="musical-notes-outline" disabled={loadingCover} onPress={submit} />
     </Sheet>
   );
 }

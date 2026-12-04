@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
 import { CoupleFields } from '@/components/couple-fields';
-import { Button, Card, Chip, Field, Heading, IconButton, Screen, Text } from '@/components/ui';
+import { Button, Card, Chip, Field, Heading, IconButton, Loading, Screen, showToast, Text } from '@/components/ui';
 import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, signIn, signOut, signUp } from '@/data/account';
 import { accountError } from '@/lib/account-errors';
 import { emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
@@ -14,7 +14,9 @@ import { space } from '@/theme/tokens';
 export default function Cuenta() {
   const local = useStore((s) => s.couple);
   const [account, setAccount] = useState<AccountState | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** Qué acción está en curso, para animar solo ese botón */
+  const [pending, setPending] = useState<string | null>(null);
+  const busy = pending !== null;
   const [message, setMessage] = useState('');
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
@@ -40,17 +42,18 @@ export default function Cuenta() {
   }, [apply]);
 
   /** Ejecuta una acción y vuelve a leer el estado de la cuenta. */
-  const run = async (action: () => Promise<string | void>) => {
-    setBusy(true);
+  const run = async (key: string, action: () => Promise<string | void>, done?: string) => {
+    setPending(key);
     setMessage('');
     try {
       const note = await action();
       apply(await loadAccount());
       if (note) setMessage(note);
+      if (done) showToast(done);
     } catch (e) {
       setMessage(accountError(e));
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -59,7 +62,7 @@ export default function Cuenta() {
       setMessage('Escribí tu email y una contraseña de al menos 6 caracteres.');
       return;
     }
-    void run(async () => {
+    void run('submit', async () => {
       if (mode === 'in') return signIn(email, password);
       const { needsConfirmation } = await signUp(email, password);
       if (needsConfirmation) return 'Cuenta creada. Confirmá el correo que te enviamos y después ingresá.';
@@ -68,18 +71,18 @@ export default function Cuenta() {
 
   /** Crea el espacio con los datos del dispositivo o, si no hay, con los del formulario. */
   const create = () => {
-    if (local) return void run(() => createSpace(local, mySlot));
+    if (local) return void run('create', () => createSpace(local, mySlot), 'Espacio creado');
     const result = parseCoupleForm(form);
     if ('error' in result) return setMessage(result.error);
     // En el formulario "Tu nombre" va primero: quien lo completa es la persona 'a'.
-    void run(() => createSpace(result.couple, 'a'));
+    void run('create', () => createSpace(result.couple, 'a'), 'Espacio creado');
   };
 
   const joinCard = (title: string) => (
     <Card style={{ gap: space.md }}>
       <Text variant="heading">{title}</Text>
       <Field label="Código de invitación" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={10} />
-      <Button variant="secondary" label="Unirme" disabled={busy || code.trim().length < 10} onPress={() => run(() => joinSpace(code))} />
+      <Button variant="secondary" label="Unirme" loading={pending === 'join'} disabled={busy || code.trim().length < 10} onPress={() => run('join', () => joinSpace(code), '¡Ya están juntos!')} />
     </Card>
   );
 
@@ -92,9 +95,7 @@ export default function Cuenta() {
 
       <View style={{ gap: space.md }}>
         {account === null ? (
-          <Text variant="label" tone="muted">
-            {message ? '' : 'Cargando…'}
-          </Text>
+          message ? null : <Loading label="Cargando tu cuenta…" />
         ) : account.status === 'off' ? (
           <Card>
             <Text variant="body">Las cuentas todavía no están configuradas en esta versión. Todo se guarda en este dispositivo.</Text>
@@ -123,7 +124,7 @@ export default function Cuenta() {
               autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
               onSubmitEditing={submit}
             />
-            <Button label={busy ? 'Un momento…' : mode === 'in' ? 'Ingresar' : 'Crear cuenta'} disabled={busy} onPress={submit} />
+            <Button label={mode === 'in' ? 'Ingresar' : 'Crear cuenta'} loading={pending === 'submit'} disabled={busy} onPress={submit} />
           </>
         ) : account.status === 'no-space' ? (
           <>
@@ -148,10 +149,10 @@ export default function Cuenta() {
               ) : (
                 <CoupleFields value={form} onChange={setForm} />
               )}
-              <Button label="Crear y generar código" icon="heart-outline" disabled={busy} onPress={create} />
+              <Button label="Crear y generar código" icon="heart-outline" loading={pending === 'create'} disabled={busy} onPress={create} />
             </Card>
             {joinCard('Tengo un código')}
-            <Button variant="ghost" label="Cerrar sesión" disabled={busy} onPress={() => run(signOut)} />
+            <Button variant="ghost" label="Cerrar sesión" loading={pending === 'out'} disabled={busy} onPress={() => run('out', signOut)} />
           </>
         ) : (
           <>
@@ -187,10 +188,10 @@ export default function Cuenta() {
                         )
                       }
                     />
-                    <Button variant="ghost" label="Ya se sumó" disabled={busy} onPress={() => run(async () => {})} />
+                    <Button variant="ghost" label="Ya se sumó" loading={pending === 'check'} disabled={busy} onPress={() => run('check', async () => {})} />
                   </>
                 ) : (
-                  <Button label="Generar código nuevo" disabled={busy} onPress={() => run(newInvite)} />
+                  <Button label="Generar código nuevo" loading={pending === 'code'} disabled={busy} onPress={() => run('code', newInvite)} />
                 )}
               </Card>
             ) : null}
@@ -200,7 +201,7 @@ export default function Cuenta() {
             <Text variant="caption" tone="muted">
               Por ahora las fotos, notas y citas siguen guardadas en cada dispositivo. Compartirlas es el próximo paso.
             </Text>
-            <Button variant="ghost" label="Cerrar sesión" disabled={busy} onPress={() => run(signOut)} />
+            <Button variant="ghost" label="Cerrar sesión" loading={pending === 'out'} disabled={busy} onPress={() => run('out', signOut)} />
           </>
         )}
 

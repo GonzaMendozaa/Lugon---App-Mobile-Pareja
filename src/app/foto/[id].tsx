@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PhotoDetails } from '@/components/photo-details';
 import { PhotoViewer } from '@/components/photo-viewer';
-import { Button, Empty, IconButton, Screen } from '@/components/ui';
+import { Button, Empty, IconButton, KeyboardAvoid, Screen } from '@/components/ui';
 import { usePhotos } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
 import { goBack } from '@/lib/nav';
@@ -60,7 +60,7 @@ export default function PhotoDetail() {
       </View>
 
       {/* El panel se apoya sobre la foto, y sube con el teclado. */}
-      <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.bottom}>
+      <KeyboardAvoid pointerEvents="box-none" style={styles.bottom}>
         <PhotoDetails
           photo={photo}
           index={index}
@@ -68,7 +68,7 @@ export default function PhotoDetail() {
           onStep={step}
           onCaption={(caption) => update(photo.id, { caption })}
         />
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { router, type Tabs } from 'expo-router';
-import { type ComponentProps, useEffect, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -25,7 +25,13 @@ const ICONS: Record<string, { label: string; off: IconName; on: IconName }> = {
   fotos: { label: 'Fotos', off: 'images-outline', on: 'images' },
   citas: { label: 'Citas', off: 'location-outline', on: 'location' },
   notas: { label: 'Notas', off: 'document-text-outline', on: 'document-text' },
+  recordatorios: { label: 'Recordatorios', off: 'notifications-outline', on: 'notifications' },
 };
+
+/** Ancho cómodo de un destino; si no entran todos, la cinta se desliza. */
+const MIN_TAB = 56;
+/** El último asoma a medias: así se nota que hay más al deslizar. */
+const VISIBLE_WHEN_SCROLLING = 5.4;
 
 const CAPTURE: { label: string; hint: string; icon: IconName; href: string }[] = [
   { label: 'Foto', hint: 'Guardar un momento', icon: 'camera-outline', href: '/fotos?add=1' },
@@ -34,7 +40,7 @@ const CAPTURE: { label: string; hint: string; icon: IconName; href: string }[] =
   { label: 'Cita', hint: 'Planear un lugar y un día', icon: 'location-outline', href: '/citas?add=1' },
 ];
 
-/** Barra flotante: píldora con los destinos y botón "+" que despliega las opciones de captura. */
+/** Barra flotante: cinta deslizable con los destinos y botón "+" que despliega las opciones de captura. */
 export function FloatingTabBar({ state, navigateToTab, insets }: TabBarProps) {
   const { color } = useTheme();
   const [open, setOpen] = useState(false);
@@ -45,7 +51,16 @@ export function FloatingTabBar({ state, navigateToTab, insets }: TabBarProps) {
     0,
     routes.findIndex((r) => r.key === state.routes[state.index]?.key),
   );
-  const tabWidth = routes.length ? rowWidth / routes.length : 0;
+  const fits = rowWidth >= routes.length * MIN_TAB;
+  const tabWidth = routes.length ? rowWidth / (fits ? routes.length : VISIBLE_WHEN_SCROLLING) : 0;
+  const strip = useRef<ScrollViewInstance>(null);
+
+  // Si se llega a un destino desde otra parte (Inicio, "+"), la cinta lo trae a la vista.
+  useEffect(() => {
+    if (fits || !tabWidth) return;
+    // Los dos primeros dejan la cinta al principio; del resto se muestra el final.
+    strip.current?.scrollTo({ x: active < 2 ? 0 : active >= routes.length - 2 ? routes.length * tabWidth : (active - 2) * tabWidth, animated: true });
+  }, [active, tabWidth, fits, routes.length]);
 
   const x = useSharedValue(0);
   useEffect(() => {
@@ -116,7 +131,15 @@ export function FloatingTabBar({ state, navigateToTab, insets }: TabBarProps) {
       <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: bottom }]}>
         <View style={styles.row}>
           <View style={[styles.pill, { backgroundColor: color.surface, borderColor: color.border }]}>
-            <View style={styles.tabs} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
+            <ScrollView
+              ref={strip}
+              horizontal
+              bounces={false}
+              overScrollMode="never"
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.strip}
+              onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
               {tabWidth > 0 ? (
                 <Animated.View style={[styles.indicator, { width: tabWidth, backgroundColor: color.surfaceMuted }, indicator]} />
               ) : null}
@@ -136,12 +159,12 @@ export function FloatingTabBar({ state, navigateToTab, insets }: TabBarProps) {
                       haptic.tap();
                       navigateToTab(route.key);
                     }}
-                    style={styles.tab}>
+                    style={[styles.tab, { width: tabWidth || MIN_TAB }]}>
                     <Icon name={focused ? meta.on : meta.off} size={22} color={focused ? color.ink : color.inkMuted} />
                   </PressableScale>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
           <PressableScale
             accessibilityRole="button"
@@ -167,9 +190,9 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingHorizontal: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, width: '100%', maxWidth: layout.maxWidth },
   pill: { flex: 1, padding: 6, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
-  tabs: { flexDirection: 'row' },
+  strip: { borderRadius: radius.pill, flexGrow: 0 },
   indicator: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: radius.pill },
-  tab: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
+  tab: { height: 48, alignItems: 'center', justifyContent: 'center' },
   plus: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   menu: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg },
   optionWrap: { width: '100%', maxWidth: layout.maxWidth, alignItems: 'flex-end' },

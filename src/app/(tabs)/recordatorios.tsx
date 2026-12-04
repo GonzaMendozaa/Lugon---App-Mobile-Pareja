@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { ReminderRow } from '@/components/reminder-row';
@@ -8,7 +7,6 @@ import { ReminderSheet } from '@/components/reminder-sheet';
 import { Button, Card, Empty, Heading, IconButton, Reveal, Screen, SectionLabel, showToast, Text } from '@/components/ui';
 import { useReminders } from '@/data';
 import { formatLong } from '@/lib/date';
-import { goBack } from '@/lib/nav';
 import { alertHint } from '@/lib/notifications';
 import { groupReminders } from '@/lib/reminders';
 import { useMinuteClock } from '@/lib/use-clock';
@@ -48,16 +46,11 @@ export default function Recordatorios() {
   const hint = alertHint();
 
   return (
-    <Screen clearTabBar={false}>
+    <Screen>
       <Heading
         title="Recordatorios"
         subtitle={pending ? `${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}` : undefined}
-        right={
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <IconButton icon="add" label="Nuevo recordatorio" filled onPress={() => open()} />
-            <IconButton icon="close" label="Cerrar" filled onPress={() => goBack('/')} />
-          </View>
-        }
+        right={<IconButton icon="add" label="Nuevo recordatorio" filled onPress={() => open()} />}
       />
 
       {notice ? (

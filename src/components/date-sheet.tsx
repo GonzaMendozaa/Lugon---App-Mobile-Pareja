@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { MapView } from '@/components/map/MapView';
-import { Button, Field, PressableScale, Sheet, Tag, Text } from '@/components/ui';
+import { Button, Field, PressableScale, Sheet, Tag, Text, showToast } from '@/components/ui';
 import { type NewDate } from '@/data';
 import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
 import { type LatLng, type Place } from '@/lib/geo';
@@ -36,7 +36,8 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   const [results, setResults] = useState<Place[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [pin, setPin] = useState<LatLng | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** Qué se está esperando, para animar solo ese botón */
+  const [busy, setBusy] = useState<'search' | 'locate' | null>(null);
   const [error, setError] = useState('');
   /** Aviso de la búsqueda: va junto al botón, no al final del formulario */
   const [searchNote, setSearchNote] = useState('');
@@ -54,9 +55,9 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   };
 
   const useMyLocation = async () => {
-    setBusy(true);
+    setBusy('locate');
     const result = await getCurrentCoords();
-    setBusy(false);
+    setBusy(null);
     if (result.ok) {
       setCoords({ lat: result.lat, lng: result.lng });
       setResults(null);
@@ -67,7 +68,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   };
 
   const search = async () => {
-    setBusy(true);
+    setBusy('search');
     setSearchNote('');
     setResults(null);
     try {
@@ -81,7 +82,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
     } catch (e) {
       setSearchNote(e instanceof Error ? e.message : 'No pudimos buscar ahora.');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -106,6 +107,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
       lng: coords?.lng,
       note: note.trim(),
     });
+    showToast(initial ? 'Cambios guardados' : 'Cita guardada');
     onClose();
   };
 
@@ -179,8 +181,9 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
           <Button
             variant="secondary"
             icon="search-outline"
-            label={busy ? 'Buscando…' : 'Buscar en el mapa'}
-            disabled={busy || [placeName, address].join('').trim().length < 3}
+            label="Buscar en el mapa"
+            loading={busy === 'search'}
+            disabled={busy !== null || [placeName, address].join('').trim().length < 3}
             onPress={search}
           />
           {searchNote ? (
@@ -222,7 +225,8 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
                 variant="secondary"
                 icon="locate-outline"
                 label="Estoy acá"
-                disabled={busy}
+                loading={busy === 'locate'}
+                disabled={busy !== null}
                 onPress={useMyLocation}
               />
             </View>

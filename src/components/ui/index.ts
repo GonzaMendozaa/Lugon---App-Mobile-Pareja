@@ -6,4 +6,6 @@ export { Icon, type IconName } from './icon';
 export { Card, Heading, Screen, SectionLabel } from './layout';
 export { PressableScale, Reveal } from './motion';
 export { Empty, Sheet } from './sheet';
+export { Dots, Loading } from './loading';
+export { KeyboardAvoid, KeyboardRoot, KeyboardScroll } from './keyboard';
 export { Text } from './text';
