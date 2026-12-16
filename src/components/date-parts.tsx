@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { DateStampArt, PlanArt } from '@/components/art/tile-art';
+import { CoverBackdrop, useCoverUri } from '@/components/place-cover';
 import { ScorePill } from '@/components/sparkles';
 import { Icon, PressableScale, Tag, Text } from '@/components/ui';
 import { useReviews } from '@/data';
@@ -9,12 +10,12 @@ import { describeCountdown, MONTH_SHORT, toTimeInput } from '@/lib/date';
 import { averageScore, reviewsFor } from '@/lib/reviews';
 import { type DatePlan } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
-import { radius, space } from '@/theme/tokens';
+import { onPhoto, radius, space } from '@/theme/tokens';
 
 const open = (id: string) => router.push({ pathname: '/cita/[id]', params: { id } });
 
 /** Bloque de color con día y mes. */
-export function DateBlock({ date, size = 'sm' }: { date: DatePlan; size?: 'sm' | 'lg' }) {
+export function DateBlock({ date, size = 'sm', cover }: { date: DatePlan; size?: 'sm' | 'lg'; cover?: string | null }) {
   const { color } = useTheme();
   const d = new Date(date.when);
   const tint = color.tint[date.tint];
@@ -29,11 +30,11 @@ export function DateBlock({ date, size = 'sm' }: { date: DatePlan; size?: 'sm' |
         alignItems: 'center',
         overflow: 'hidden',
       }}>
-      <DateStampArt tint={date.tint} />
-      <Text variant={big ? 'label' : 'caption'} style={{ color: tint.ink }}>
+      {cover ? <CoverBackdrop uri={cover} strong /> : <DateStampArt tint={date.tint} />}
+      <Text variant={big ? 'label' : 'caption'} style={{ color: cover ? onPhoto.ink : tint.ink }}>
         {MONTH_SHORT[d.getMonth()]}
       </Text>
-      <Text variant={big ? 'display' : 'heading'} style={{ color: tint.ink }}>
+      <Text variant={big ? 'display' : 'heading'} style={{ color: cover ? onPhoto.ink : tint.ink }}>
         {d.getDate()}
       </Text>
     </View>
@@ -44,6 +45,8 @@ export function DateBlock({ date, size = 'sm' }: { date: DatePlan; size?: 'sm' |
 export function DateFeature({ date, now }: { date: DatePlan; now: number }) {
   const { color } = useTheme();
   const tint = color.tint[date.tint];
+  const cover = useCoverUri(date.cover);
+  const fg = cover ? onPhoto.ink : tint.ink;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -51,29 +54,29 @@ export function DateFeature({ date, now }: { date: DatePlan; now: number }) {
       onPress={() => open(date.id)}
       scaleTo={0.985}
       style={[styles.feature, { backgroundColor: tint.bg }]}>
-      <PlanArt tint={date.tint} />
+      {cover ? <CoverBackdrop uri={cover} strong /> : <PlanArt tint={date.tint} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Tag label="Próxima" tint="yellow" />
-        <Icon name="arrow-forward" size={20} color={tint.ink} />
+        <Icon name="arrow-forward" size={20} color={fg} />
       </View>
       <View style={{ gap: 2 }}>
-        <Text variant="hero" style={{ color: tint.ink }}>
+        <Text variant="hero" style={{ color: fg }}>
           {new Date(date.when).getDate()}
         </Text>
-        <Text variant="heading" style={{ color: tint.ink }}>
+        <Text variant="heading" style={{ color: fg }}>
           {MONTH_SHORT[new Date(date.when).getMonth()]} · {toTimeInput(new Date(date.when))}
         </Text>
       </View>
       <View style={{ gap: 2 }}>
-        <Text variant="title" style={{ color: tint.ink }} numberOfLines={2}>
+        <Text variant="title" style={{ color: fg }} numberOfLines={2}>
           {date.title}
         </Text>
         {date.placeName ? (
-          <Text variant="label" style={{ color: tint.ink }} numberOfLines={1}>
+          <Text variant="label" style={{ color: fg }} numberOfLines={1}>
             {date.placeName}
           </Text>
         ) : null}
-        <Text variant="label" style={{ color: tint.ink, opacity: 0.8 }}>
+        <Text variant="label" style={{ color: fg, opacity: 0.85 }}>
           {describeCountdown(date.when, now)}
         </Text>
       </View>
@@ -87,6 +90,7 @@ export function DateRow({ date, past }: { date: DatePlan; past?: boolean }) {
   const d = new Date(date.when);
   const mine = reviewsFor(reviews, date.id, 'date');
   const score = averageScore([mine.a?.score, mine.b?.score]);
+  const cover = useCoverUri(date.cover);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -94,7 +98,7 @@ export function DateRow({ date, past }: { date: DatePlan; past?: boolean }) {
       onPress={() => open(date.id)}
       scaleTo={0.98}
       style={[styles.row, { backgroundColor: color.surface, borderColor: color.border, opacity: past ? 0.7 : 1 }]}>
-      <DateBlock date={date} />
+      <DateBlock date={date} cover={cover} />
       <View style={{ flex: 1 }}>
         <Text variant="bodyStrong" numberOfLines={1}>
           {date.title}

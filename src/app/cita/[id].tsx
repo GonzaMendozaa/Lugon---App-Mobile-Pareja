@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { DateBlock } from '@/components/date-parts';
 import { DateReviews } from '@/components/date-reviews';
 import { DateSheet } from '@/components/date-sheet';
+import { CoverBackdrop, useCoverUri } from '@/components/place-cover';
 import { RouteCard } from '@/components/route-card';
 import { Avatar, Button, Card, Empty, Icon, IconButton, Reveal, Screen, Tag, Text } from '@/components/ui';
 import { useCouple, useDates } from '@/data';
@@ -12,7 +13,7 @@ import { confirmAsync } from '@/lib/confirm';
 import { describeCountdown, formatLong } from '@/lib/date';
 import { goBack } from '@/lib/nav';
 import { useMinuteClock } from '@/lib/use-clock';
-import { space } from '@/theme/tokens';
+import { onPhoto, radius, space } from '@/theme/tokens';
 
 export default function DateDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,6 +22,7 @@ export default function DateDetail() {
   const now = useMinuteClock();
   const [editing, setEditing] = useState(false);
   const date = dates.find((d) => d.id === id);
+  const cover = useCoverUri(date?.cover);
 
   if (!date) {
     return (
@@ -49,17 +51,30 @@ export default function DateDetail() {
         </View>
       </View>
 
-      <Reveal style={{ gap: space.lg }}>
+      <Reveal
+        style={
+          cover
+            ? { gap: space.lg, padding: space.xl, paddingTop: space.huge, borderRadius: radius.xl, overflow: 'hidden', minHeight: 280, justifyContent: 'flex-end' }
+            : { gap: space.lg }
+        }>
+        {cover ? <CoverBackdrop uri={cover} strong /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
           <DateBlock date={date} size="lg" />
           <View style={{ flex: 1, gap: space.sm }}>
             <Tag label={describeCountdown(date.when, now)} tint={date.tint} />
-            <Text variant="label" tone="muted">
+            <Text variant="label" tone={cover ? 'inverse' : 'muted'}>
               {formatLong(date.when)}
             </Text>
           </View>
         </View>
-        <Text variant="display">{date.title}</Text>
+        <Text variant="display" style={cover ? { color: onPhoto.ink } : undefined}>
+          {date.title}
+        </Text>
+        {cover && date.placeName ? (
+          <Text variant="label" style={{ color: onPhoto.ink }}>
+            {date.placeName}
+          </Text>
+        ) : null}
       </Reveal>
 
       <Reveal index={1} style={{ gap: space.md, paddingTop: space.xl }}>

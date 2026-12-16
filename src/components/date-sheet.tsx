@@ -1,13 +1,17 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { MapView } from '@/components/map/MapView';
+import { useCoverUri } from '@/components/place-cover';
 import { Button, Field, PressableScale, Sheet, Tag, Text, showToast } from '@/components/ui';
-import { type NewDate } from '@/data';
+import { type NewDate, usePhotos } from '@/data';
 import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
 import { type LatLng, type Place } from '@/lib/geo';
 import { getCurrentCoords } from '@/lib/location';
+import { findPlaceImage, photoCover } from '@/lib/place-image';
 import { findPlaces } from '@/lib/place-search';
+import { extractLinks } from '@/lib/note-links';
 import { type DatePlan } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { radius, space } from '@/theme/tokens';
@@ -37,10 +41,18 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   const [picking, setPicking] = useState(false);
   const [pin, setPin] = useState<LatLng | null>(null);
   /** Qué se está esperando, para animar solo ese botón */
-  const [busy, setBusy] = useState<'search' | 'locate' | null>(null);
+  const [busy, setBusy] = useState<'search' | 'locate' | 'link' | null>(null);
   const [error, setError] = useState('');
   /** Aviso de la búsqueda: va junto al botón, no al final del formulario */
   const [searchNote, setSearchNote] = useState('');
+  const { photos } = usePhotos();
+  const [linkNote, setLinkNote] = useState('');
+  const [cover, setCover] = useState(initial?.cover ?? '');
+  /** Si la persona ya eligió o quitó la portada, la búsqueda automática no la pisa */
+  const [coverTouched, setCoverTouched] = useState(!!initial?.cover);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [choosingCover, setChoosingCover] = useState(false);
+  const coverUri = useCoverUri(cover);
 
   const edit = (setter: (v: string) => void) => (v: string) => {
     setter(v);
@@ -52,6 +64,43 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
     setError('');
     setSearchNote('');
     setResults(null);
+  };
+
+  /** Busca una foto del lugar para la portada, salvo que la persona ya haya decidido la suya. */
+  const autoCover = async (at: LatLng) => {
+    if (coverTouched) return;
+    setCoverBusy(true);
+    const found = await findPlaceImage(at);
+    setCoverBusy(false);
+    if (found) setCover((current) => current || found);
+  };
+
+  /** Un enlace de Google Maps pegado en Dirección: de ahí salen el punto, el nombre y la dirección. */
+  const applyLink = async (text: string) => {
+    setLinkNote('');
+    if (!extractLinks(text).length) return;
+    setBusy('link');
+    try {
+      const { places } = await findPlaces({ name: '', address: text });
+      const [first] = places;
+      if (!first) {
+        setLinkNote('No pudimos sacar el lugar de ese enlace. Probá buscándolo por nombre o marcándolo en el mapa.');
+        return;
+      }
+      setCoords({ lat: first.lat, lng: first.lng });
+      const named = first.name && !/^(Ubicación del enlace|Punto indicado)$/.test(first.name);
+      if (named && !placeName.trim()) setPlaceName(first.name);
+      // El enlace deja de ser la dirección: queda el texto del lugar, o nada si solo traía el punto.
+      setAddress(named && first.label !== first.name ? first.label : '');
+      setResults(null);
+      setSearchNote('');
+      setLinkNote(named ? `Lugar: ${first.name}` : 'Ubicación tomada del enlace');
+      void autoCover({ lat: first.lat, lng: first.lng });
+    } catch (e) {
+      setLinkNote(e instanceof Error ? e.message : 'No pudimos leer el enlace ahora.');
+    } finally {
+      setBusy(null);
+    }
   };
 
   const useMyLocation = async () => {
@@ -88,6 +137,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
 
   const choose = (place: Place) => {
     setCoords({ lat: place.lat, lng: place.lng });
+    void autoCover({ lat: place.lat, lng: place.lng });
     if (!placeName.trim()) setPlaceName(place.name);
     if (!address.trim()) setAddress(place.label);
     setResults(null);
@@ -106,10 +156,42 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
       lat: coords?.lat,
       lng: coords?.lng,
       note: note.trim(),
+      cover,
     });
     showToast(initial ? 'Cambios guardados' : 'Cita guardada');
     onClose();
   };
+
+  // Vista "Foto de la galería": elegir la portada entre las fotos de ustedes.
+  if (choosingCover) {
+    return (
+      <Sheet visible={visible} title="Portada de la cita" onClose={() => setChoosingCover(false)}>
+        {photos.length === 0 ? (
+          <Text variant="label" tone="muted">
+            Todavía no hay fotos en la galería. Sumen una y vuelvan acá.
+          </Text>
+        ) : (
+          <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {photos.map((p) => (
+              <PressableScale
+                key={p.id}
+                accessibilityRole="button"
+                accessibilityLabel={p.caption || 'Foto'}
+                scaleTo={0.95}
+                onPress={() => {
+                  setCover(photoCover(p.id));
+                  setCoverTouched(true);
+                  setChoosingCover(false);
+                }}>
+                <Image source={{ uri: p.uri }} style={{ width: 96, height: 96, borderRadius: radius.md }} contentFit="cover" />
+              </PressableScale>
+            ))}
+          </ScrollView>
+        )}
+        <Button variant="ghost" label="Cancelar" onPress={() => setChoosingCover(false)} />
+      </Sheet>
+    );
+  }
 
   // Vista "Marcar en el mapa": reemplaza el formulario dentro de la misma hoja.
   if (picking) {
@@ -166,7 +248,27 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
         </View>
       </View>
       <Field label="Lugar (opcional)" value={placeName} onChangeText={editPlace(setPlaceName)} placeholder="Nombre del lugar" />
-      <Field label="Dirección (opcional)" value={address} onChangeText={editPlace(setAddress)} placeholder="Calle y número, ciudad" />
+      <Field
+        label="Dirección o enlace de Google Maps (opcional)"
+        value={address}
+        onChangeText={(t) => {
+          editPlace(setAddress)(t);
+          setLinkNote('');
+          void applyLink(t);
+        }}
+        placeholder="Calle y número, ciudad, o pegá el enlace"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      {busy === 'link' ? (
+        <Text variant="label" tone="muted">
+          Leyendo el enlace…
+        </Text>
+      ) : linkNote ? (
+        <Text variant="label" tone="muted" accessibilityRole="alert">
+          {linkNote}
+        </Text>
+      ) : null}
 
       {coords ? (
         <View style={{ gap: space.sm }}>
@@ -233,6 +335,36 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
           </View>
         </View>
       )}
+
+      {coords || cover ? (
+        <View style={{ gap: space.sm }}>
+          <Text variant="label" tone="muted">
+            Portada de la cita
+          </Text>
+          {coverUri ? (
+            <Image source={{ uri: coverUri }} style={{ height: 140, borderRadius: radius.lg }} contentFit="cover" transition={200} />
+          ) : (
+            <Text variant="label" tone="muted">
+              {coverBusy ? 'Buscando una foto del lugar…' : 'Sin portada. Si el lugar es conocido buscamos una foto; si no, elegí una de ustedes.'}
+            </Text>
+          )}
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button variant="secondary" icon="images-outline" label="Elegir de la galería" onPress={() => setChoosingCover(true)} />
+            </View>
+            {cover ? (
+              <Button
+                variant="ghost"
+                label="Quitar"
+                onPress={() => {
+                  setCover('');
+                  setCoverTouched(true);
+                }}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
 
       <Field label="Nota (opcional)" value={note} onChangeText={edit(setNote)} placeholder="Algo para recordar" multiline />
       {error ? (

@@ -32,7 +32,7 @@ function backendFor(client: Client): SharedBackend {
       const rows = await listAll((from, to) =>
         client
           .from('dates')
-          .select('id, title, starts_at, place_name, address, lat, lng, note, tint, by, updated_at')
+          .select('id, title, starts_at, place_name, address, lat, lng, note, tint, by, cover, updated_at')
           .order('starts_at')
           .order('id')
           .range(from, to),
@@ -48,6 +48,7 @@ function backendFor(client: Client): SharedBackend {
         note: r.note,
         tint: r.tint as never,
         by: r.by as never,
+        cover: r.cover || undefined,
         updatedAt: iso(r.updated_at),
       }));
     },
@@ -66,6 +67,7 @@ function backendFor(client: Client): SharedBackend {
             note: d.note,
             tint: d.tint,
             by: d.by,
+            cover: d.cover ?? '',
           },
           { onConflict: 'id' },
         )

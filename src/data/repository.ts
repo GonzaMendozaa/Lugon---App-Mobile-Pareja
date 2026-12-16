@@ -51,7 +51,7 @@ export interface NotesApi {
 }
 
 export type NewDate = Pick<DatePlan, 'title' | 'when'> &
-  Partial<Pick<DatePlan, 'placeName' | 'address' | 'lat' | 'lng' | 'note'>>;
+  Partial<Pick<DatePlan, 'placeName' | 'address' | 'lat' | 'lng' | 'note' | 'cover'>>;
 
 export interface DatesApi {
   /** Ordenadas por fecha, la más próxima primero */

@@ -71,6 +71,7 @@ export function useDatesLocal(): DatesApi {
         lat: input.lat,
         lng: input.lng,
         note: input.note ?? '',
+        cover: input.cover,
         tint: TINTS[stored.length % TINTS.length],
         by: me,
       }),

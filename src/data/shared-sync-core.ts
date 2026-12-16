@@ -20,7 +20,7 @@ export interface Change<T> {
 }
 
 /** Los campos de una cita que viajan a la nube. */
-export type DateFields = Pick<DatePlan, 'id' | 'title' | 'when' | 'placeName' | 'address' | 'lat' | 'lng' | 'note' | 'tint' | 'by'>;
+export type DateFields = Pick<DatePlan, 'id' | 'title' | 'when' | 'placeName' | 'address' | 'lat' | 'lng' | 'note' | 'tint' | 'by' | 'cover'>;
 export type RemoteDate = DateFields & { updatedAt: string };
 export type RemoteReview = Pick<Review, 'id' | 'dateId' | 'who' | 'target' | 'score' | 'text' | 'updatedAt'>;
 
@@ -44,7 +44,7 @@ const mine = (t: Tombstone, coupleId: string) => t.coupleId === coupleId || t.co
 
 /** Lo que se compara para saber si una cita cambió mientras se subía. */
 const dateKey = (d: DateFields) =>
-  JSON.stringify([d.title, d.when, d.placeName, d.address, d.lat ?? null, d.lng ?? null, d.note, d.tint]);
+  JSON.stringify([d.title, d.when, d.placeName, d.address, d.lat ?? null, d.lng ?? null, d.note, d.tint, d.cover ?? '']);
 
 const dateFields = (d: DatePlan): DateFields => ({
   id: d.id,
@@ -57,6 +57,7 @@ const dateFields = (d: DatePlan): DateFields => ({
   note: d.note,
   tint: d.tint,
   by: d.by,
+  cover: d.cover,
 });
 
 export interface SharedResult {

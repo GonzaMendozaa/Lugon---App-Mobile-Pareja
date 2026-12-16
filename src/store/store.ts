@@ -58,6 +58,8 @@ export interface DatePlan {
   note: string;
   tint: TintName;
   by: Who;
+  /** Portada: vacío, "photo:<id>" (foto de la galería) o una dirección https */
+  cover?: string;
   /** Espacio compartido al que ya se subió; ausente = solo está en este teléfono */
   coupleId?: string;
   /** Se cambió acá y falta subirlo */

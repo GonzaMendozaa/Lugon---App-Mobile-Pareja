@@ -76,6 +76,8 @@ create unique index if not exists dates_id_couple_key on public.dates (id, coupl
 
 -- Cada cita guarda cuándo se tocó por última vez: gana el cambio más reciente.
 alter table public.dates add column if not exists updated_at timestamptz not null default now();
+-- Portada de la cita: vacío, 'photo:<id>' o la dirección de una foto del lugar.
+alter table public.dates add column if not exists cover text not null default '';
 
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql set search_path = ''
