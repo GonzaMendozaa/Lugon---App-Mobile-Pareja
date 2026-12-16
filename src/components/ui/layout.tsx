@@ -1,5 +1,5 @@
 import { type ReactNode, type RefObject } from 'react';
-import { type ScrollViewInstance, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,6 +17,8 @@ export function Screen({
   clearTabBar = true,
   background,
   scrollRef,
+  onScroll,
+  overlay,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -25,6 +27,9 @@ export function Screen({
   /** Color de fondo propio (p. ej. teñido por una portada); el cambio se anima */
   background?: string;
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  /** Se dibuja encima del scroll, sin moverse con él */
+  overlay?: ReactNode;
 }) {
   const { color } = useTheme();
   const bottom = clearTabBar ? layout.tabBarClearance : space.xl;
@@ -41,6 +46,8 @@ export function Screen({
             ref={scrollRef}
             contentContainerStyle={{ paddingHorizontal: layout.screenPadding, paddingBottom: bottom, flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
+            onScroll={onScroll}
+            scrollEventThrottle={onScroll ? 16 : undefined}
             showsVerticalScrollIndicator={false}>
             <View style={styles.column}>{children}</View>
           </KeyboardScroll>
@@ -49,6 +56,7 @@ export function Screen({
             {children}
           </View>
         )}
+        {overlay}
       </SafeAreaView>
     </Animated.View>
   );

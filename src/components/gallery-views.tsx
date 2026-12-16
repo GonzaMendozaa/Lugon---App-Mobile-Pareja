@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { type RefObject } from 'react';
+import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { PhotoMosaic } from '@/components/photo-mosaic';
 import { ScorePill } from '@/components/sparkles';
@@ -39,12 +40,18 @@ export function MemoriesStrip({ memories }: { memories: Memory<Photo>[] }) {
   );
 }
 
-/** Fotos separadas por mes, cada mes con su recap. */
-export function MonthSections({ groups }: { groups: MonthGroup<Photo>[] }) {
+/** Fotos separadas por mes (siempre), cada mes con su recap. */
+export function MonthSections({ groups, sections }: { groups: MonthGroup<Photo>[]; sections?: RefObject<Record<string, ViewInstance | null>> }) {
   return (
     <View style={{ gap: space.xl }}>
       {groups.map((g) => (
-        <View key={g.key} style={{ gap: space.sm }}>
+        <View
+          key={g.key}
+          collapsable={false}
+          ref={(node) => {
+            if (sections?.current) sections.current[g.key] = node;
+          }}
+          style={{ gap: space.sm }}>
           <View style={styles.monthHead}>
             <View style={{ flex: 1 }}>
               <Text variant="heading">{g.label}</Text>

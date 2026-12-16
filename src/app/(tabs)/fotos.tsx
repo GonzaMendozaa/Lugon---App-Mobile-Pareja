@@ -1,17 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { type ScrollViewInstance, View, type ViewInstance } from 'react-native';
 
 import { AddPhotoSheet } from '@/components/add-photo-sheet';
 import { MemoriesStrip, MonthSections, PlaceCards } from '@/components/gallery-views';
-import { PhotoMosaic } from '@/components/photo-mosaic';
+import { useMonthScrubber } from '@/components/month-scrubber';
 import { SyncStatus } from '@/components/sync-status';
 import { Button, Chip, Empty, Heading, IconButton, Reveal, Screen } from '@/components/ui';
 import { useDates, usePhotos, useReviews } from '@/data';
 import { groupByMonth, memoriesFor, placeGroups } from '@/lib/gallery';
 import { space } from '@/theme/tokens';
 
-type View_ = 'all' | 'months' | 'places';
+type View_ = 'all' | 'places';
 
 export default function Fotos() {
   const { photos, add } = usePhotos();
@@ -23,6 +23,9 @@ export default function Fotos() {
   const months = useMemo(() => groupByMonth(photos), [photos]);
   const places = useMemo(() => placeGroups(dates, photos, reviews), [dates, photos, reviews]);
   const memories = useMemo(() => memoriesFor(photos, new Date()), [photos]);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const sections = useRef<Record<string, ViewInstance | null>>({});
+  const scrubber = useMonthScrubber({ scrollRef, months, sections });
 
   // El menú "+" abre esta pantalla con ?add=1 para ir directo a elegir fotos.
   const visible = open || addParam === '1';
@@ -35,7 +38,7 @@ export default function Fotos() {
     photos.length === 0 ? undefined : `${photos.length} ${photos.length === 1 ? 'momento' : 'momentos'}`;
 
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef} onScroll={view === 'all' ? scrubber.onScroll : undefined} overlay={view === 'all' ? scrubber.overlay : undefined}>
       <Heading
         title="Recuerdos"
         subtitle={subtitle}
@@ -58,16 +61,13 @@ export default function Fotos() {
         <View style={{ gap: space.lg }}>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Chip label="Todas" active={view === 'all'} onPress={() => setView('all')} />
-            <Chip label="Por mes" active={view === 'months'} onPress={() => setView('months')} />
             <Chip label="Lugares" active={view === 'places'} onPress={() => setView('places')} />
           </View>
           {view === 'all' ? (
             <>
               <MemoriesStrip memories={memories} />
-              <PhotoMosaic photos={photos} />
+              <MonthSections groups={months} sections={sections} />
             </>
-          ) : view === 'months' ? (
-            <MonthSections groups={months} />
           ) : (
             <PlaceCards groups={places} />
           )}
