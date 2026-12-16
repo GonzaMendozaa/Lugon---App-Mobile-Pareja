@@ -116,6 +116,60 @@ create table if not exists public.snaps (
 );
 create index if not exists snaps_couple_created on public.snaps (couple_id, created_at desc);
 
+-- Avisos push: cada celular guarda su token para que la otra persona le pueda avisar de una instantánea.
+create table if not exists public.push_tokens (
+  token text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  updated_at timestamptz not null default now()
+);
+alter table public.push_tokens enable row level security;
+-- Sin políticas a propósito: el token solo se escribe con register_push_token y lo lee el aviso de abajo.
+
+create or replace function public.register_push_token(t text)
+returns void language sql security definer set search_path = ''
+as $$
+  insert into public.push_tokens (token, user_id) values (t, auth.uid())
+  on conflict (token) do update set user_id = auth.uid(), updated_at = now()
+$$;
+revoke all on function public.register_push_token(text) from public, anon;
+grant execute on function public.register_push_token(text) to authenticated;
+
+create extension if not exists pg_net with schema extensions;
+
+-- Al llegar una instantánea, le avisa al otro celular (mensaje sin texto: la app lo muestra y actualiza el widget).
+create or replace function public.notify_snap()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  sender text;
+  msgs jsonb;
+begin
+  select case new."by" when 'a' then c.name_a else c.name_b end into sender
+    from public.couples c where c.id = new.couple_id;
+  select jsonb_agg(jsonb_build_object(
+      'to', p.token,
+      'priority', 'high',
+      'ttl', 86400,
+      'data', jsonb_build_object('type', 'snap', 'from', sender, 'caption', new.caption)))
+    into msgs
+    from public.members m
+    join public.push_tokens p on p.user_id = m.user_id
+   where m.couple_id = new.couple_id and m.slot <> new."by";
+  if msgs is not null then
+    perform net.http_post(
+      url := 'https://exp.host/--/api/v2/push/send',
+      body := msgs,
+      headers := jsonb_build_object('Content-Type', 'application/json'));
+  end if;
+  return new;
+exception when others then
+  return new; -- un aviso que falla nunca debe impedir guardar la instantánea
+end $$;
+
+drop trigger if exists snaps_notify on public.snaps;
+create trigger snaps_notify after insert on public.snaps
+  for each row execute function public.notify_snap();
+
 create table if not exists public.reminders (
   id uuid primary key default gen_random_uuid(),
   couple_id uuid not null default public.my_couple_id() references public.couples (id) on delete cascade,

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { type RealtimeChannel } from '@supabase/supabase-js';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
@@ -5,6 +6,7 @@ import { AppState } from 'react-native';
 import { onSnapArrived } from '@/data/snap-events';
 import { requestSharedSync, sharedPendingSignature } from '@/data/shared-sync';
 import { refreshSnapWidget } from '@/widget/refresh';
+import { listenForPushOpen, registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store/store';
 
@@ -23,6 +25,7 @@ export function SharedSyncHost() {
 
     let channel: RealtimeChannel | null = null;
     const listen = (signedIn: boolean) => {
+      if (signedIn) void registerForPush();
       if (signedIn && !channel) {
         channel = client
           .channel('shared-sync')
@@ -62,7 +65,10 @@ export function SharedSyncHost() {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') soon();
     });
 
+    const stopPush = listenForPushOpen((href) => router.push(href as never));
+
     return () => {
+      stopPush();
       clearTimeout(timer);
       app.remove();
       unsubscribeStore();

@@ -9,6 +9,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+// PGlite no trae pg_net: se prueba con un net.http_post falso (ver SUPABASE_STUB).
+const schemaSinNet = schema.replace(/create extension if not exists pg_net[^;]*;/, "");
 
 const SUPABASE_STUB = `
   create role anon; create role authenticated;
@@ -16,6 +18,11 @@ const SUPABASE_STUB = `
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create schema extensions;
+  create schema net;
+  create table public.http_calls (url text, body jsonb);
+  create function net.http_post(url text, body jsonb, headers jsonb default null) returns bigint language sql
+    as $$ insert into public.http_calls values (url, body) returning 1::bigint $$;
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (bucket_id text, name text);
@@ -54,14 +61,14 @@ describe('schema.sql', () => {
   beforeAll(async () => {
     db = new PGlite();
     await db.exec(SUPABASE_STUB);
-    await db.exec(schema);
+    await db.exec(schemaSinNet);
     await db.exec(`insert into auth.users values ('${ANA}'), ('${BETO}'), ('${EXTRA}')`);
     code = await create(ANA);
     couple = (await as<{ id: string }>(ANA, 'select id from public.couples'))[0].id;
   }, 60_000);
 
   it('se puede ejecutar dos veces', async () => {
-    await expect(db.exec(schema)).resolves.toBeDefined();
+    await expect(db.exec(schemaSinNet)).resolves.toBeDefined();
   });
 
   it('empareja con el código una sola vez', async () => {
@@ -135,6 +142,21 @@ describe('schema.sql', () => {
     // Los puntajes se borran junto con la cita.
     await as(ANA, `delete from public.dates where id = '${dateId}'`);
     expect(await as(ANA, 'select * from public.date_reviews')).toEqual([]);
+  });
+
+  it('una instantánea avisa solo al otro celular', async () => {
+    await as(ANA, "select public.register_push_token('ExponentPushToken[ana]')");
+    await as(BETO, "select public.register_push_token('ExponentPushToken[beto]')");
+    // Los tokens no se pueden leer directamente.
+    expect(await as(ANA, 'select * from public.push_tokens').catch(() => [])).toEqual([]);
+    await as(ANA, "insert into public.snaps (path, caption, by) values ('x/snaps/1.jpg', 'Hola', 'a')");
+    const calls = await db.query<{ url: string; body: { to: string; data: { from: string; caption: string } }[] }>('select url, body from public.http_calls');
+    expect(calls.rows).toHaveLength(1);
+    expect(calls.rows[0].url).toBe('https://exp.host/--/api/v2/push/send');
+    expect(calls.rows[0].body.map((m) => m.to)).toEqual(['ExponentPushToken[beto]']);
+    expect(calls.rows[0].body[0].data.caption).toBe('Hola');
+    // Un tercero no ve las instantáneas del espacio.
+    expect(await as(EXTRA, 'select * from public.snaps')).toEqual([]);
   });
 
   it('borrar una sección deja sus notas sin sección', async () => {

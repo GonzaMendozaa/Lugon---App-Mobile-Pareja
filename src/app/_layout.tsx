@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { CelebrationHost } from '@/components/celebration';
 import { PhotoSyncHost } from '@/components/photo-sync-host';
 import { SharedSyncHost } from '@/components/shared-sync-host';
+import { UpdateHost } from '@/components/update-host';
 import { ReminderWatcher } from '@/components/reminder-watcher';
 import { KeyboardRoot, ToastHost } from '@/components/ui';
 import { useHydrated, useStore } from '@/store/store';
@@ -71,6 +72,7 @@ export default function RootLayout() {
           <ReminderWatcher />
           <PhotoSyncHost />
           <SharedSyncHost />
+          <UpdateHost />
           <ToastHost />
           <CelebrationHost />
         </ThemeProvider>
