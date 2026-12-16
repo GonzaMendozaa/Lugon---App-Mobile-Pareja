@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
+import { ConfirmEmailSheet } from '@/components/confirm-email-sheet';
 import { CoupleFields } from '@/components/couple-fields';
 import { Button, Card, Chip, Field, Heading, IconButton, Loading, Screen, showToast, Text } from '@/components/ui';
 import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, signIn, signOut, signUp } from '@/data/account';
@@ -24,6 +25,8 @@ export default function Cuenta() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  /** Email al que se mandó la confirmación; vacío = aviso cerrado */
+  const [confirming, setConfirming] = useState('');
   const [mySlot, setMySlot] = useState<'a' | 'b'>('a');
   const [form, setForm] = useState(emptyCoupleForm);
 
@@ -69,7 +72,7 @@ export default function Cuenta() {
     void run('submit', async () => {
       if (mode === 'in') return signIn(email, password);
       const { needsConfirmation } = await signUp(email, password);
-      if (needsConfirmation) return 'Cuenta creada. Confirmá el correo que te enviamos y después ingresá.';
+      if (needsConfirmation) setConfirming(email.trim());
     });
   };
 
@@ -215,6 +218,14 @@ export default function Cuenta() {
           </Text>
         ) : null}
       </View>
+      <ConfirmEmailSheet
+        email={confirming}
+        visible={!!confirming}
+        onClose={() => {
+          setConfirming('');
+          setMode('in');
+        }}
+      />
     </Screen>
   );
 }

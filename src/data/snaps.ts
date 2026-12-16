@@ -1,5 +1,6 @@
 /**
  * Instantáneas: una foto rápida que le llega a la otra persona y se ve en su widget.
+ * Son de una sola vez: se borran al marcarlas como vistas, o solas a las 24 horas.
  * Viven solo en la nube (la imagen en el bucket `photos`, carpeta snaps): no se guardan en el teléfono.
  */
 import { File } from 'expo-file-system';
@@ -14,6 +15,10 @@ import { loadAccount, type Space } from './account';
 const BUCKET = 'photos';
 const SIGNED_SECONDS = 3600;
 export const MAX_CAPTION = 60;
+/** Cuánto dura una instantánea que nadie marcó como vista. */
+export const SNAP_HOURS = 24;
+
+const expiryLimit = () => new Date(Date.now() - SNAP_HOURS * 3_600_000).toISOString();
 
 export interface Snap {
   id: string;
@@ -90,9 +95,11 @@ export async function sendSnap(input: { uri: string; caption: string }): Promise
 export async function listSnaps(limit = 24): Promise<{ me: 'a' | 'b'; snaps: SnapWithUrl[] } | null> {
   const ctx = await paired();
   if (!ctx) return null;
+  await removeExpired(ctx.client);
   const { data, error } = await ctx.client
     .from('snaps')
     .select('id, path, caption, by, created_at')
+    .gt('created_at', expiryLimit())
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -109,12 +116,28 @@ export async function latestFromPartner(): Promise<{ snap: SnapWithUrl; partnerN
     .from('snaps')
     .select('id, path, caption, by, created_at')
     .neq('by', me)
+    .gt('created_at', expiryLimit())
     .order('created_at', { ascending: false })
     .limit(1);
   if (error) throw error;
   if (data.length === 0) return { snap: null, partnerName };
   const [withUrl] = await withUrls(ctx.client, [toSnap(data[0])]);
   return withUrl ? { snap: withUrl, partnerName } : { snap: null, partnerName };
+}
+
+/** Borra de la nube las que ya vencieron. Si falla no importa: igual no se muestran. */
+async function removeExpired(client: Paired['client']) {
+  const { data } = await client.from('snaps').delete().lt('created_at', expiryLimit()).select('path');
+  if (data?.length) await client.storage.from(BUCKET).remove(data.map((r) => r.path));
+}
+
+/** "Visto": la instantánea desaparece para los dos. */
+export async function markSeen(id: string): Promise<void> {
+  const ctx = await paired();
+  if (!ctx) return;
+  const { data, error } = await ctx.client.from('snaps').delete().eq('id', id).select('path');
+  if (error) throw error;
+  if (data.length) await ctx.client.storage.from(BUCKET).remove(data.map((r) => r.path));
 }
 
 export async function deleteSnap(snap: Snap): Promise<void> {

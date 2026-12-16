@@ -9,7 +9,7 @@ async function stateNow(): Promise<SnapWidgetState> {
     const found = await latestFromPartner();
     if (!found) return { kind: 'message', text: 'Abrí Luzalo e iniciá sesión para ver las instantáneas.' };
     if (!found.snap) return { kind: 'empty', name: found.partnerName };
-    return { kind: 'photo', url: found.snap.url, caption: found.snap.caption, name: found.partnerName };
+    return { kind: 'photo', id: found.snap.id, url: found.snap.url, caption: found.snap.caption, name: found.partnerName };
   } catch {
     return { kind: 'message', text: 'No pudimos actualizar ahora.' };
   }

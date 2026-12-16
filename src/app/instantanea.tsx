@@ -7,7 +7,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Avatar, Button, Card, Empty, Field, Icon, IconButton, Loading, PressableScale, Reveal, Screen, SectionLabel, Text, showToast } from '@/components/ui';
 import { SLOT_TINT } from '@/components/sparkles';
 import { useCouple } from '@/data';
-import { deleteSnap, listSnaps, MAX_CAPTION, sendSnap, type SnapWithUrl } from '@/data/snaps';
+import { deleteSnap, listSnaps, markSeen, MAX_CAPTION, sendSnap, SNAP_HOURS, type SnapWithUrl } from '@/data/snaps';
 import { confirmAsync } from '@/lib/confirm';
 import { timeAgo } from '@/lib/continue-notes';
 import { haptic } from '@/lib/haptics';
@@ -100,6 +100,17 @@ export default function Instantanea() {
     }
   };
 
+  const seen = async (snap: SnapWithUrl) => {
+    haptic.success();
+    try {
+      await markSeen(snap.id);
+      load();
+      void refreshSnapWidget();
+    } catch {
+      showToast('No pudimos marcarla. Probá de nuevo.');
+    }
+  };
+
   const me = data?.me;
   const partner = me === 'a' ? 'b' : 'a';
   const partnerName = me ? nameOf(partner) : names.partner;
@@ -126,7 +137,7 @@ export default function Instantanea() {
       <Reveal style={{ gap: space.xs }}>
         <Text variant="display">Instantánea</Text>
         <Text variant="label" tone="muted">
-          Una foto rápida para {partnerName}. La ve en el widget de su pantalla de inicio.
+          Una foto rápida para {partnerName}. La ve una vez en su widget y dura {SNAP_HOURS} horas como máximo.
         </Text>
       </Reveal>
 
@@ -151,14 +162,17 @@ export default function Instantanea() {
           <Reveal index={1}>
             <SectionLabel>{`De ${partnerName}`}</SectionLabel>
             {latest ? (
-              <View style={[styles.frame, { backgroundColor: color.surfaceMuted }]}>
-                <Image source={{ uri: latest.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
-                <View style={styles.cap}>
-                  <Text variant="label" style={{ color: onPhoto.ink }}>
-                    {latest.caption ? `${latest.caption} · ` : ''}
-                    {timeAgo(latest.createdAt, now)}
-                  </Text>
+              <View style={{ gap: space.md }}>
+                <View style={[styles.frame, { backgroundColor: color.surfaceMuted }]}>
+                  <Image source={{ uri: latest.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} />
+                  <View style={styles.cap}>
+                    <Text variant="label" style={{ color: onPhoto.ink }}>
+                      {latest.caption ? `${latest.caption} · ` : ''}
+                      {timeAgo(latest.createdAt, now)}
+                    </Text>
+                  </View>
                 </View>
+                <Button variant="secondary" icon="eye-outline" label="Visto" onPress={() => void seen(latest)} />
               </View>
             ) : (
               <Card>
@@ -195,7 +209,7 @@ export default function Instantanea() {
 
           {mine.length > 0 ? (
             <Reveal index={3}>
-              <SectionLabel>Las que mandaste</SectionLabel>
+              <SectionLabel>Todavía sin ver</SectionLabel>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
                 {mine.map((s) => (
                   <PressableScale key={s.id} accessibilityRole="button" accessibilityLabel={`Instantánea ${timeAgo(s.createdAt, now)}. Tocá para borrar`} scaleTo={0.96} onPress={() => void remove(s)}>

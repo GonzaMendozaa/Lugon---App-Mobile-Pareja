@@ -6,7 +6,7 @@ import { SnapWidget, type SnapWidgetState } from './snap-widget';
 
 
 const states: SnapWidgetState[] = [
-  { kind: 'photo', url: 'https://example.com/a.jpg', caption: 'Hola', name: 'Luana' },
+  { kind: 'photo', id: '1', url: 'https://example.com/a.jpg', caption: 'Hola', name: 'Luana' },
   { kind: 'empty', name: 'Luana' },
   { kind: 'message', text: 'Cargando…' },
 ];
