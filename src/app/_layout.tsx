@@ -33,6 +33,7 @@ function Shell() {
           <Stack.Screen name="foto/[id]" options={{ animation: 'fade' }} />
           <Stack.Screen name="cita/[id]" />
           <Stack.Screen name="recap" options={{ animation: 'fade' }} />
+          <Stack.Screen name="instantanea" />
           <Stack.Screen name="nota/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!hasCouple}>

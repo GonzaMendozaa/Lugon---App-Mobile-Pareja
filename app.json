@@ -2,7 +2,7 @@
   "expo": {
     "name": "Luzalo",
     "slug": "luzalo",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "luzalo",
@@ -52,7 +52,25 @@
           "locationWhenInUsePermission": "Luzalo usa tu ubicación para guardar el lugar de sus citas."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Snap",
+              "label": "Luzalo",
+              "description": "La última instantánea que te mandó tu pareja",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

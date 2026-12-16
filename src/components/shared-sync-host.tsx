@@ -2,7 +2,9 @@ import { type RealtimeChannel } from '@supabase/supabase-js';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { onSnapArrived } from '@/data/snap-events';
 import { requestSharedSync, sharedPendingSignature } from '@/data/shared-sync';
+import { refreshSnapWidget } from '@/widget/refresh';
 import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store/store';
 
@@ -28,6 +30,7 @@ export function SharedSyncHost() {
           .on('postgres_changes', { event: '*', schema: 'public', table: 'date_reviews' }, soon)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, soon)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'note_sections' }, soon)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'snaps' }, () => void onSnapArrived())
           .subscribe();
       } else if (!signedIn && channel) {
         void client.removeChannel(channel);
@@ -39,7 +42,10 @@ export function SharedSyncHost() {
     void client.auth.getSession().then(({ data }) => listen(!!data.session));
 
     const app = AppState.addEventListener('change', (state) => {
-      if (state === 'active') requestSharedSync();
+      if (state === 'active') {
+        requestSharedSync();
+        void refreshSnapWidget();
+      }
     });
 
     let last = sharedPendingSignature();

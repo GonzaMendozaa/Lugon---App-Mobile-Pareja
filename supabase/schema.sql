@@ -105,6 +105,17 @@ create table if not exists public.date_reviews (
 -- Sin clave foránea a propósito: la foto puede llegar antes que la cita; la app ignora los vínculos huérfanos.
 alter table public.photos add column if not exists date_id uuid;
 
+-- Instantáneas: una foto rápida que le llega a la otra persona (y a su widget). La imagen vive en el bucket 'photos', carpeta snaps.
+create table if not exists public.snaps (
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null default public.my_couple_id() references public.couples (id) on delete cascade,
+  path text not null,
+  caption text not null default '' check (char_length(caption) <= 60),
+  by text not null check (by in ('a', 'b')),
+  created_at timestamptz not null default now()
+);
+create index if not exists snaps_couple_created on public.snaps (couple_id, created_at desc);
+
 create table if not exists public.reminders (
   id uuid primary key default gen_random_uuid(),
   couple_id uuid not null default public.my_couple_id() references public.couples (id) on delete cascade,
@@ -174,7 +185,7 @@ create policy "ver nuestra invitación" on public.invites for select to authenti
 do $$
 declare t text;
 begin
-  foreach t in array array['photos', 'songs', 'dates', 'date_reviews', 'reminders', 'note_sections', 'notes'] loop
+  foreach t in array array['photos', 'songs', 'dates', 'date_reviews', 'snaps', 'reminders', 'note_sections', 'notes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
