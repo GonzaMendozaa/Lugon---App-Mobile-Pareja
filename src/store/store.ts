@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { reviewId, type ReviewTarget } from '@/lib/reviews';
 import { findSection, normalizeSectionName } from '@/lib/sections';
 import { type TintName } from '@/theme/tokens';
 
@@ -57,6 +58,28 @@ export interface DatePlan {
   note: string;
   tint: TintName;
   by: Who;
+  /** Espacio compartido al que ya se subió; ausente = solo está en este teléfono */
+  coupleId?: string;
+  /** Se cambió acá y falta subirlo */
+  dirty?: boolean;
+  /** Hora del servidor de la última versión sincronizada */
+  syncedAt?: string;
+}
+
+/** Puntaje (1 a 5 destellos) y reseña corta de una persona sobre la cita o el lugar. */
+export interface Review {
+  /** `${dateId}:${who}:${target}`: una por persona y por tipo */
+  id: string;
+  dateId: string;
+  who: Who;
+  target: ReviewTarget;
+  score: number;
+  text: string;
+  updatedAt: string;
+  /** Solo en los puntajes propios: ya se subió al espacio compartido */
+  coupleId?: string;
+  /** Se cambió acá y falta subirlo */
+  dirty?: boolean;
 }
 
 export type AdvanceUnit = 'hours' | 'days' | 'weeks';
@@ -116,6 +139,10 @@ interface State {
   photoTombstones: { id: string; coupleId: string | null }[];
   songs: Song[];
   dates: DatePlan[];
+  reviews: Review[];
+  /** Citas y puntajes borrados acá que falta borrar en la nube */
+  dateTombstones: { id: string; coupleId: string | null }[];
+  reviewTombstones: { id: string; coupleId: string | null }[];
   reminders: Reminder[];
   notes: Note[];
   noteSections: NoteSection[];
@@ -143,6 +170,13 @@ interface State {
   updateDate: (id: string, patch: Partial<DatePlan>) => void;
   removeDate: (id: string) => void;
 
+  /** Crea o reemplaza el puntaje de esa persona */
+  saveReview: (r: Pick<Review, 'dateId' | 'who' | 'target' | 'score' | 'text'>) => void;
+  removeReview: (id: string) => void;
+  /** Cambios que deja la sincronización de citas y puntajes (no los marcan como pendientes) */
+  applyDateSync: (change: Change<DatePlan>) => void;
+  applyReviewSync: (change: Change<Review>) => void;
+
   addReminder: (r: Omit<Reminder, 'id' | 'done'>) => string;
   updateReminder: (id: string, patch: Partial<Reminder>) => void;
   removeReminder: (id: string) => void;
@@ -159,7 +193,28 @@ interface State {
   removeNoteSection: (id: string) => void;
 }
 
+interface Change<T> {
+  remove?: string[];
+  update?: Record<string, Partial<T>>;
+  add?: T[];
+  dropTombstones?: string[];
+}
+
 const uid = () => Crypto.randomUUID();
+
+/** Aplica un cambio de la sincronización sobre una lista con `id`. */
+function applyChange<T extends { id: string }>(list: T[], { remove = [], update = {}, add = [] }: Change<T>): T[] {
+  const gone = new Set(remove);
+  const known = new Set(list.map((x) => x.id));
+  const next = list.filter((x) => !gone.has(x.id)).map((x) => (update[x.id] ? { ...x, ...update[x.id] } : x));
+  for (const item of add) if (!known.has(item.id)) next.push(item);
+  return next;
+}
+
+const withoutIds = <T extends { id: string }>(list: T[], ids: string[] = []) => {
+  const drop = new Set(ids);
+  return drop.size ? list.filter((x) => !drop.has(x.id)) : list;
+};
 const now = () => new Date().toISOString();
 
 const empty = {
@@ -169,6 +224,9 @@ const empty = {
   photoTombstones: [] as { id: string; coupleId: string | null }[],
   songs: [],
   dates: [],
+  reviews: [] as Review[],
+  dateTombstones: [] as { id: string; coupleId: string | null }[],
+  reviewTombstones: [] as { id: string; coupleId: string | null }[],
   reminders: [],
   notes: [],
   noteSections: [],
@@ -237,8 +295,54 @@ export const useStore = create<State>()(
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) =>
-        set((s) => ({ dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
-      removeDate: (id) => set((s) => ({ dates: s.dates.filter((d) => d.id !== id) })),
+        set((s) => ({
+          dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch, ...(d.coupleId ? { dirty: true } : {}) } : d)),
+        })),
+      removeDate: (id) =>
+        set((s) => {
+          const date = s.dates.find((d) => d.id === id);
+          if (!date) return s;
+          return {
+            dates: s.dates.filter((d) => d.id !== id),
+            reviews: s.reviews.filter((r) => r.dateId !== id),
+            dateTombstones: [...s.dateTombstones.filter((t) => t.id !== id), { id, coupleId: date.coupleId ?? null }],
+          };
+        }),
+      applyDateSync: (change) =>
+        set((s) => {
+          const gone = new Set(change.remove ?? []);
+          return {
+            dates: applyChange(s.dates, change),
+            // Si la pareja borró la cita, sus puntajes se van con ella.
+            reviews: gone.size ? s.reviews.filter((r) => !gone.has(r.dateId)) : s.reviews,
+            dateTombstones: withoutIds(s.dateTombstones, change.dropTombstones),
+          };
+        }),
+
+      saveReview: (input) =>
+        set((s) => {
+          const id = reviewId(input.dateId, input.who, input.target);
+          const before = s.reviews.find((r) => r.id === id);
+          const review: Review = { ...input, id, text: input.text.trim(), updatedAt: now(), coupleId: before?.coupleId, dirty: true };
+          return {
+            reviews: [...s.reviews.filter((r) => r.id !== id), review],
+            reviewTombstones: s.reviewTombstones.filter((t) => t.id !== id),
+          };
+        }),
+      removeReview: (id) =>
+        set((s) => {
+          const review = s.reviews.find((r) => r.id === id);
+          if (!review) return s;
+          return {
+            reviews: s.reviews.filter((r) => r.id !== id),
+            reviewTombstones: [...s.reviewTombstones.filter((t) => t.id !== id), { id, coupleId: review.coupleId ?? null }],
+          };
+        }),
+      applyReviewSync: (change) =>
+        set((s) => ({
+          reviews: applyChange(s.reviews, change),
+          reviewTombstones: withoutIds(s.reviewTombstones, change.dropTombstones),
+        })),
 
       addReminder: (r) => {
         const id = uid();

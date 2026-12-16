@@ -71,6 +71,44 @@ create table if not exists public.dates (
   by text not null check (by in ('a', 'b'))
 );
 
+-- Permite que otras tablas apunten a una cita asegurando que sea del mismo espacio.
+create unique index if not exists dates_id_couple_key on public.dates (id, couple_id);
+
+-- Cada cita guarda cuándo se tocó por última vez: gana el cambio más reciente.
+alter table public.dates add column if not exists updated_at timestamptz not null default now();
+
+create or replace function public.touch_updated_at()
+returns trigger language plpgsql set search_path = ''
+as $$ begin new.updated_at = now(); return new; end $$;
+
+drop trigger if exists dates_touch on public.dates;
+create trigger dates_touch before update on public.dates
+  for each row execute function public.touch_updated_at();
+
+-- Puntaje y reseña de cada persona sobre la cita ('date') o el lugar ('place').
+create table if not exists public.date_reviews (
+  id text primary key,
+  couple_id uuid not null default public.my_couple_id() references public.couples (id) on delete cascade,
+  date_id uuid not null,
+  who text not null check (who in ('a', 'b')),
+  target text not null check (target in ('date', 'place')),
+  score int not null check (score between 1 and 5),
+  text text not null default '' check (char_length(text) <= 280),
+  updated_at timestamptz not null default now(),
+  check (id = date_id::text || ':' || who || ':' || target),
+  foreign key (date_id, couple_id) references public.dates (id, couple_id) on delete cascade
+);
+
+-- Una foto puede quedar vinculada a la cita (y su lugar) donde se sacó.
+alter table public.photos add column if not exists date_id uuid;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'photos_date_fkey') then
+    alter table public.photos add constraint photos_date_fkey foreign key (date_id, couple_id)
+      references public.dates (id, couple_id) on delete set null (date_id);
+  end if;
+end $$;
+
 create table if not exists public.reminders (
   id uuid primary key default gen_random_uuid(),
   couple_id uuid not null default public.my_couple_id() references public.couples (id) on delete cascade,
@@ -134,7 +172,7 @@ create policy "ver nuestra invitación" on public.invites for select to authenti
 do $$
 declare t text;
 begin
-  foreach t in array array['photos', 'songs', 'dates', 'reminders', 'note_sections', 'notes'] loop
+  foreach t in array array['photos', 'songs', 'dates', 'date_reviews', 'reminders', 'note_sections', 'notes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -149,6 +187,24 @@ begin
     end if;
   end loop;
 end $$;
+
+/* Cada quien solo puede escribir sus propios puntajes; los dos los pueden leer. */
+create or replace function public.my_slot()
+returns text
+language sql stable security definer set search_path = ''
+as $$ select slot from public.members where user_id = auth.uid() $$;
+
+revoke execute on function public.my_slot() from public, anon;
+grant execute on function public.my_slot() to authenticated;
+
+drop policy if exists "solo nuestro espacio" on public.date_reviews;
+drop policy if exists "ver los puntajes de los dos" on public.date_reviews;
+create policy "ver los puntajes de los dos" on public.date_reviews for select to authenticated
+  using (couple_id = public.my_couple_id());
+drop policy if exists "escribir mi puntaje" on public.date_reviews;
+create policy "escribir mi puntaje" on public.date_reviews for all to authenticated
+  using (couple_id = public.my_couple_id() and who = public.my_slot())
+  with check (couple_id = public.my_couple_id() and who = public.my_slot());
 
 -- ───────────── Emparejado ─────────────
 

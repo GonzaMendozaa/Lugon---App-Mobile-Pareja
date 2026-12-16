@@ -8,6 +8,7 @@ export {
   useNotesLocal as useNotes,
   usePhotosLocal as usePhotos,
   useRemindersLocal as useReminders,
+  useReviewsLocal as useReviews,
   useSongsLocal as useSongs,
 } from './local';
 export type {
@@ -16,10 +17,12 @@ export type {
   NewDate,
   NewPhoto,
   NewReminder,
+  NewReview,
   NewSong,
   NoteDraft,
   NotesApi,
   PhotosApi,
   RemindersApi,
+  ReviewsApi,
   SongsApi,
 } from './repository';

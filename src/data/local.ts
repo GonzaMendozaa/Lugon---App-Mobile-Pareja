@@ -3,10 +3,11 @@ import { Platform } from 'react-native';
 
 import { cancelReminder, scheduleReminder } from '@/lib/notifications';
 import { alertsFor } from '@/lib/reminders';
+import { reviewId } from '@/lib/reviews';
 import { useStore, whoName } from '@/store/store';
 import { type TintName } from '@/theme/tokens';
 
-import { type CoupleApi, type DatesApi, type NotesApi, type PhotosApi, type RemindersApi, type SongsApi } from './repository';
+import { type CoupleApi, type DatesApi, type NotesApi, type PhotosApi, type RemindersApi, type ReviewsApi, type SongsApi } from './repository';
 
 const TINTS: TintName[] = ['green', 'lilac', 'peach', 'yellow'];
 
@@ -32,6 +33,23 @@ export function usePhotosLocal(): PhotosApi {
   );
 
   return { photos, add, update: updatePhoto, remove: removePhoto };
+}
+
+export function useReviewsLocal(): ReviewsApi {
+  const reviews = useStore((s) => s.reviews);
+  const me = useStore((s) => s.me);
+  const saveReview = useStore((s) => s.saveReview);
+  const removeReview = useStore((s) => s.removeReview);
+
+  const save: ReviewsApi['save'] = useCallback(
+    (input) => {
+      if (input.score <= 0) removeReview(reviewId(input.dateId, me, input.target));
+      else saveReview({ ...input, who: me });
+    },
+    [me, removeReview, saveReview],
+  );
+
+  return { reviews, save };
 }
 
 export function useDatesLocal(): DatesApi {

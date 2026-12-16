@@ -2,8 +2,11 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { DateStampArt, PlanArt } from '@/components/art/tile-art';
+import { ScorePill } from '@/components/sparkles';
 import { Icon, PressableScale, Tag, Text } from '@/components/ui';
+import { useReviews } from '@/data';
 import { describeCountdown, MONTH_SHORT, toTimeInput } from '@/lib/date';
+import { averageScore, reviewsFor } from '@/lib/reviews';
 import { type DatePlan } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { radius, space } from '@/theme/tokens';
@@ -80,7 +83,10 @@ export function DateFeature({ date, now }: { date: DatePlan; now: number }) {
 
 export function DateRow({ date, past }: { date: DatePlan; past?: boolean }) {
   const { color } = useTheme();
+  const { reviews } = useReviews();
   const d = new Date(date.when);
+  const mine = reviewsFor(reviews, date.id, 'date');
+  const score = averageScore([mine.a?.score, mine.b?.score]);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -98,6 +104,7 @@ export function DateRow({ date, past }: { date: DatePlan; past?: boolean }) {
           {date.placeName ? ` · ${date.placeName}` : ''}
         </Text>
       </View>
+      {score !== null ? <ScorePill score={score} /> : null}
       <Icon name="chevron-forward" size={18} color={color.inkSubtle} />
     </PressableScale>
   );

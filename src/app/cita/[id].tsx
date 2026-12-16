@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DateBlock } from '@/components/date-parts';
+import { DateReviews } from '@/components/date-reviews';
 import { DateSheet } from '@/components/date-sheet';
 import { RouteCard } from '@/components/route-card';
 import { Avatar, Button, Card, Empty, Icon, IconButton, Reveal, Screen, Tag, Text } from '@/components/ui';
@@ -92,6 +93,8 @@ export default function DateDetail() {
             <Text variant="body">{date.note}</Text>
           </Card>
         ) : null}
+
+        <DateReviews date={date} now={now} />
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
           <View style={{ flexDirection: 'row' }}>

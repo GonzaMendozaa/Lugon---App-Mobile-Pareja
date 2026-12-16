@@ -1,4 +1,4 @@
-import { type Couple, type DatePlan, type Note, type NoteSection, type Photo, type Reminder, type Song, type Who } from '@/store/store';
+import { type Couple, type DatePlan, type Note, type NoteSection, type Photo, type Reminder, type Review, type Song, type Who } from '@/store/store';
 
 /**
  * Contratos de datos que consumen las pantallas. Hoy los cumple `local.ts`
@@ -59,6 +59,14 @@ export interface DatesApi {
   add: (input: NewDate) => void;
   update: (id: string, patch: Partial<NewDate>) => void;
   remove: (id: string) => void;
+}
+
+export type NewReview = Pick<Review, 'dateId' | 'target' | 'score' | 'text'>;
+
+export interface ReviewsApi {
+  reviews: Review[];
+  /** Guarda el puntaje de quien usa el dispositivo; un puntaje 0 borra el suyo */
+  save: (input: NewReview) => void;
 }
 
 export type NewPhoto = Pick<Photo, 'uri' | 'width' | 'height'> & { caption?: string };

@@ -116,6 +116,27 @@ describe('schema.sql', () => {
     expect(await as(EVA, 'select id from public.couples')).toHaveLength(1);
   });
 
+  it('cada persona escribe solo sus puntajes y los dos los ven', async () => {
+    const [{ id: dateId }] = await as<{ id: string }>(ANA, `insert into public.dates (title, starts_at, tint, by) values ('Cena', now(), 'green', 'a') returning id`);
+    const rid = (who: string) => `${dateId}:${who}:date`;
+    await as(ANA, `insert into public.date_reviews (id, date_id, who, target, score, text) values ('${rid('a')}', '${dateId}', 'a', 'date', 5, 'Genial')`);
+    // Beto no puede escribir en nombre de Ana, ni cambiarle el puntaje.
+    await expect(
+      as(BETO, `insert into public.date_reviews (id, date_id, who, target, score) values ('${dateId}:a:place', '${dateId}', 'a', 'place', 1)`),
+    ).rejects.toThrow(/row-level security/);
+    await as(BETO, `update public.date_reviews set score = 1`);
+    await as(BETO, 'delete from public.date_reviews');
+    expect(await as(ANA, 'select score from public.date_reviews')).toEqual([{ score: 5 }]);
+    // Pero sí escribe el suyo, y Ana lo ve.
+    await as(BETO, `insert into public.date_reviews (id, date_id, who, target, score) values ('${rid('b')}', '${dateId}', 'b', 'date', 4)`);
+    expect(await as(ANA, 'select who, score from public.date_reviews order by who')).toEqual([{ who: 'a', score: 5 }, { who: 'b', score: 4 }]);
+    // Un tercero no ve nada, ni puede colgarse de una cita ajena.
+    expect(await as(EXTRA, 'select * from public.date_reviews')).toEqual([]);
+    // Los puntajes se borran junto con la cita.
+    await as(ANA, `delete from public.dates where id = '${dateId}'`);
+    expect(await as(ANA, 'select * from public.date_reviews')).toEqual([]);
+  });
+
   it('borrar una sección deja sus notas sin sección', async () => {
     const [{ id }] = await as<{ id: string }>(ANA, `insert into public.note_sections (name) values ('Viajes') returning id`);
     await as(ANA, `update public.notes set section_id = '${id}'`);
