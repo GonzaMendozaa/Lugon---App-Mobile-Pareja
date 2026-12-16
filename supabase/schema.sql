@@ -102,14 +102,8 @@ create table if not exists public.date_reviews (
 );
 
 -- Una foto puede quedar vinculada a la cita (y su lugar) donde se sacó.
+-- Sin clave foránea a propósito: la foto puede llegar antes que la cita; la app ignora los vínculos huérfanos.
 alter table public.photos add column if not exists date_id uuid;
-do $$
-begin
-  if not exists (select 1 from pg_constraint where conname = 'photos_date_fkey') then
-    alter table public.photos add constraint photos_date_fkey foreign key (date_id, couple_id)
-      references public.dates (id, couple_id) on delete set null (date_id);
-  end if;
-end $$;
 
 create table if not exists public.reminders (
   id uuid primary key default gen_random_uuid(),

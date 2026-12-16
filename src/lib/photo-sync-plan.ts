@@ -13,7 +13,9 @@ export interface LocalPhoto {
   /** Espacio al que ya se subió; ausente si todavía no */
   coupleId?: string;
   caption: string;
-  /** El pie se cambió acá y falta subirlo */
+  /** Cita vinculada */
+  dateId?: string;
+  /** El pie o el vínculo se cambió acá y falta subirlo */
   captionDirty?: boolean;
 }
 
@@ -21,6 +23,7 @@ export interface RemotePhoto {
   id: string;
   path: string;
   caption: string;
+  dateId: string | null;
   width: number | null;
   height: number | null;
   by: 'a' | 'b';
@@ -42,7 +45,7 @@ export interface PhotoSyncPlan {
   markSynced: string[];
   deleteRemote: string[];
   pushCaption: string[];
-  pullCaption: { id: string; caption: string }[];
+  pullCaption: { id: string; caption: string; dateId: string | null }[];
 }
 
 export function planPhotoSync(input: {
@@ -81,10 +84,11 @@ export function planPhotoSync(input: {
       plan.removeLocal.push(photo.id);
       continue;
     }
+    const same = photo.caption === cloud.caption && (photo.dateId ?? null) === (cloud.dateId ?? null);
     if (photo.captionDirty) {
-      if (photo.caption !== cloud.caption) plan.pushCaption.push(photo.id);
-    } else if (photo.caption !== cloud.caption) {
-      plan.pullCaption.push({ id: photo.id, caption: cloud.caption });
+      if (!same) plan.pushCaption.push(photo.id);
+    } else if (!same) {
+      plan.pullCaption.push({ id: photo.id, caption: cloud.caption, dateId: cloud.dateId ?? null });
     }
   }
 

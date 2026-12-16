@@ -16,11 +16,11 @@ function makeCloud() {
       return [...rows.values()];
     },
     async upsert(r) {
-      rows.set(r.id, { id: r.id, path: r.path, caption: r.caption, width: r.width, height: r.height, by: r.by, createdAt: r.createdAt });
+      rows.set(r.id, { id: r.id, path: r.path, caption: r.caption, dateId: r.dateId, width: r.width, height: r.height, by: r.by, createdAt: r.createdAt });
     },
-    async updateCaption(id, caption) {
+    async updateCaption(id, caption, dateId) {
       const row = rows.get(id);
-      if (row) rows.set(id, { ...row, caption });
+      if (row) rows.set(id, { ...row, caption, dateId });
     },
     async remove(items) {
       for (const { id, path } of items) {
@@ -165,7 +165,7 @@ describe('syncPhotos con dos teléfonos', () => {
     const cloud = makeCloud();
     const ana = makePhone('a', cloud);
     ana.take('p1', '2026-01-01T10:00:00Z');
-    await cloud.backend.upsert({ id: 'p1', path: `${COUPLE}/p1.jpg`, caption: '', width: null, height: null, by: 'a', createdAt: '2026-01-01T10:00:00Z' });
+    await cloud.backend.upsert({ id: 'p1', path: `${COUPLE}/p1.jpg`, caption: '', dateId: null, width: null, height: null, by: 'a', createdAt: '2026-01-01T10:00:00Z' });
     const result = await ana.sync();
     expect(result.uploaded).toBe(0);
     expect(cloud.calls.upload).toBe(0);
@@ -176,7 +176,7 @@ describe('syncPhotos con dos teléfonos', () => {
     const cloud = makeCloud();
     const ana = makePhone('a', cloud);
     ana.take('p1', '2026-01-01T10:00:00Z');
-    await cloud.backend.upsert({ id: 'p1', path: `${COUPLE}/p1.jpg`, caption: '', width: null, height: null, by: 'a', createdAt: '2026-01-01T10:00:00Z' });
+    await cloud.backend.upsert({ id: 'p1', path: `${COUPLE}/p1.jpg`, caption: '', dateId: null, width: null, height: null, by: 'a', createdAt: '2026-01-01T10:00:00Z' });
     ana.remove('p1');
     await ana.sync();
     expect(cloud.rows.size).toBe(0);

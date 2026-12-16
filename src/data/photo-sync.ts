@@ -50,26 +50,26 @@ function backendFor(client: NonNullable<typeof supabase>): PhotoBackend {
       const rows: RemotePhoto[] = [];
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await photos('photos')
-          .select('id, path, caption, width, height, by, created_at')
+          .select('id, path, caption, date_id, width, height, by, created_at')
           .order('created_at')
           .order('id')
           .range(from, from + PAGE - 1);
         if (error) throw error;
         for (const r of data) {
-          rows.push({ id: r.id, path: r.path, caption: r.caption, width: r.width, height: r.height, by: r.by, createdAt: r.created_at });
+          rows.push({ id: r.id, path: r.path, caption: r.caption, dateId: r.date_id, width: r.width, height: r.height, by: r.by, createdAt: r.created_at });
         }
         if (data.length < PAGE) return rows;
       }
     },
     async upsert(row) {
       const { error } = await photos('photos').upsert(
-        { id: row.id, path: row.path, caption: row.caption, width: row.width, height: row.height, by: row.by, created_at: row.createdAt },
+        { id: row.id, path: row.path, caption: row.caption, date_id: row.dateId, width: row.width, height: row.height, by: row.by, created_at: row.createdAt },
         { onConflict: 'id' },
       );
       if (error) throw error;
     },
-    async updateCaption(id, caption) {
-      const { error } = await photos('photos').update({ caption }).eq('id', id);
+    async updateCaption(id, caption, dateId) {
+      const { error } = await photos('photos').update({ caption, date_id: dateId }).eq('id', id);
       if (error) throw error;
     },
     async remove(items) {

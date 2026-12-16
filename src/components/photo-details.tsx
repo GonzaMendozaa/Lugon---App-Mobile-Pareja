@@ -5,10 +5,12 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Avatar, Field, Icon, IconButton, PressableScale, Text } from '@/components/ui';
-import { useCouple } from '@/data';
+import { PhotoLinkSheet } from '@/components/photo-link-sheet';
+import { Avatar, Button, Field, Icon, IconButton, PressableScale, Text } from '@/components/ui';
+import { useCouple, useDates } from '@/data';
 import { formatShort } from '@/lib/date';
 import { haptic } from '@/lib/haptics';
+import { router } from 'expo-router';
 import { type Photo } from '@/store/store';
 import { useTheme } from '@/theme/theme-context';
 import { layout, radius, space } from '@/theme/tokens';
@@ -19,10 +21,14 @@ type Props = {
   total: number;
   onStep: (step: -1 | 1) => void;
   onCaption: (caption: string) => void;
+  onLink: (dateId: string | undefined) => void;
 };
 
 /** Panel desplegable bajo la foto: posición siempre a la vista; autor, fecha y pie al abrirlo. */
-export function PhotoDetails({ photo, index, total, onStep, onCaption }: Props) {
+export function PhotoDetails({ photo, index, total, onStep, onCaption, onLink }: Props) {
+  const { dates } = useDates();
+  const [linking, setLinking] = useState(false);
+  const linked = photo.dateId ? dates.find((d) => d.id === photo.dateId) : undefined;
   const { color } = useTheme();
   const { nameOf } = useCouple();
   const insets = useSafeAreaInsets();
@@ -85,6 +91,32 @@ export function PhotoDetails({ photo, index, total, onStep, onCaption }: Props) 
                 {nameOf(photo.by)} · {formatShort(photo.createdAt)}
               </Text>
             </View>
+            {linked ? (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={`Ver la cita ${linked.title}`}
+                onPress={() => router.push({ pathname: '/cita/[id]', params: { id: linked.id } })}
+                style={[styles.link, { borderColor: color.border, backgroundColor: color.surface }]}>
+                <Icon name="calendar-outline" size={20} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="bodyStrong" numberOfLines={1}>
+                    {linked.title}
+                  </Text>
+                  {linked.placeName ? (
+                    <Text variant="caption" tone="muted" numberOfLines={1}>
+                      {linked.placeName}
+                    </Text>
+                  ) : null}
+                </View>
+                <Icon name="chevron-forward" size={18} color={color.inkSubtle} />
+              </PressableScale>
+            ) : null}
+            <Button
+              variant="secondary"
+              icon="link-outline"
+              label={linked ? 'Cambiar de cita' : 'Vincular a una cita o lugar'}
+              onPress={() => setLinking(true)}
+            />
             <Field
               key={photo.id}
               label="Pie de foto"
@@ -100,6 +132,7 @@ export function PhotoDetails({ photo, index, total, onStep, onCaption }: Props) 
           {photo.caption}
         </Text>
       ) : null}
+      <PhotoLinkSheet visible={linking} onClose={() => setLinking(false)} current={photo.dateId} onPick={onLink} />
     </Animated.View>
   );
 }
@@ -121,4 +154,5 @@ const styles = StyleSheet.create({
   scroll: { maxHeight: 320 },
   content: { gap: space.lg, paddingTop: space.md },
   author: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: 1 },
 });

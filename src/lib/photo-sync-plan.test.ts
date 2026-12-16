@@ -7,6 +7,7 @@ const cloud = (id: string, caption = ''): RemotePhoto => ({
   id,
   path: `${COUPLE}/${id}.jpg`,
   caption,
+  dateId: null,
   width: 10,
   height: 10,
   by: 'b',
@@ -65,7 +66,20 @@ describe('planPhotoSync', () => {
       remote: [cloud('a', 'viejo'), cloud('b', 'de la pareja')],
     });
     expect(plan.pushCaption).toEqual(['a']);
-    expect(plan.pullCaption).toEqual([{ id: 'b', caption: 'de la pareja' }]);
+    expect(plan.pullCaption).toEqual([{ id: 'b', caption: 'de la pareja', dateId: null }]);
+  });
+
+  it('el vínculo con una cita viaja igual que el pie', () => {
+    const plan = planPhotoSync({
+      ...base,
+      local: [
+        { id: 'a', coupleId: COUPLE, caption: '', dateId: 'cita-1', captionDirty: true },
+        { id: 'b', coupleId: COUPLE, caption: '' },
+      ],
+      remote: [cloud('a'), { ...cloud('b'), dateId: 'cita-2' }],
+    });
+    expect(plan.pushCaption).toEqual(['a']);
+    expect(plan.pullCaption).toEqual([{ id: 'b', caption: '', dateId: 'cita-2' }]);
   });
 });
 

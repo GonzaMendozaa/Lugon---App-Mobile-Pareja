@@ -11,12 +11,13 @@ export interface PhotoBackend {
     id: string;
     path: string;
     caption: string;
+    dateId: string | null;
     width: number | null;
     height: number | null;
     by: Who;
     createdAt: string;
   }): Promise<void>;
-  updateCaption(id: string, caption: string): Promise<void>;
+  updateCaption(id: string, caption: string, dateId: string | null): Promise<void>;
   /** Borra la fila y el archivo */
   remove(items: { id: string; path: string | null }[]): Promise<void>;
   upload(path: string, bytes: ArrayBuffer, contentType: string): Promise<void>;
@@ -74,7 +75,7 @@ export async function syncPhotos(input: {
   // 1. Cambios que solo afectan a este teléfono.
   const update: Record<string, Partial<Photo>> = {};
   for (const id of plan.markSynced) update[id] = { coupleId };
-  for (const { id, caption } of plan.pullCaption) update[id] = { caption };
+  for (const { id, caption, dateId } of plan.pullCaption) update[id] = { caption, dateId: dateId ?? undefined };
   store.apply({ remove: plan.removeLocal, update });
   result.removed = plan.removeLocal.length;
 
@@ -88,7 +89,7 @@ export async function syncPhotos(input: {
   for (const id of plan.pushCaption) {
     const photo = store.get().photos.find((p) => p.id === id);
     if (!photo) continue;
-    await backend.updateCaption(id, photo.caption);
+    await backend.updateCaption(id, photo.caption, photo.dateId ?? null);
     store.apply({ update: { [id]: { captionDirty: false } } });
   }
 
@@ -110,6 +111,7 @@ export async function syncPhotos(input: {
         id,
         path,
         caption: photo.caption,
+        dateId: photo.dateId ?? null,
         width: photo.width ?? null,
         height: photo.height ?? null,
         by: me,
@@ -140,6 +142,7 @@ export async function syncPhotos(input: {
               id: cloud.id,
               uri,
               caption: cloud.caption,
+              dateId: cloud.dateId ?? undefined,
               createdAt: cloud.createdAt,
               by: cloud.by,
               width: cloud.width ?? undefined,

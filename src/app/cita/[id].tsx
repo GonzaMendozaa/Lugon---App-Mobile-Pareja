@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DateBlock } from '@/components/date-parts';
+import { DatePhotos } from '@/components/date-photos';
 import { DateReviews } from '@/components/date-reviews';
 import { DateSheet } from '@/components/date-sheet';
 import { CoverBackdrop, useCoverUri } from '@/components/place-cover';
@@ -110,6 +111,8 @@ export default function DateDetail() {
         ) : null}
 
         <DateReviews date={date} now={now} />
+
+        <DatePhotos date={date} />
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
           <View style={{ flexDirection: 'row' }}>

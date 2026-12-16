@@ -28,7 +28,9 @@ export interface Photo {
   height?: number;
   /** Espacio compartido al que ya se subió; ausente = solo está en este teléfono */
   coupleId?: string;
-  /** El pie se cambió acá y falta subirlo */
+  /** Cita a la que está vinculada (y por lo tanto, su lugar) */
+  dateId?: string;
+  /** El pie o el vínculo se cambió acá y falta subirlo */
   captionDirty?: boolean;
 }
 
@@ -253,7 +255,7 @@ export const useStore = create<State>()(
         set((s) => ({
           photos: s.photos.map((p) =>
             p.id === id
-              ? { ...p, ...patch, ...(patch.caption !== undefined && p.coupleId ? { captionDirty: true } : {}) }
+              ? { ...p, ...patch, ...(('caption' in patch || 'dateId' in patch) && p.coupleId ? { captionDirty: true } : {}) }
               : p,
           ),
         })),

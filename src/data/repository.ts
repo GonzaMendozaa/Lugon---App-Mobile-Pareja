@@ -69,12 +69,12 @@ export interface ReviewsApi {
   save: (input: NewReview) => void;
 }
 
-export type NewPhoto = Pick<Photo, 'uri' | 'width' | 'height'> & { caption?: string };
+export type NewPhoto = Pick<Photo, 'uri' | 'width' | 'height'> & { caption?: string; dateId?: string };
 
 export interface PhotosApi {
   /** Más recientes primero */
   photos: Photo[];
   add: (items: NewPhoto[]) => void;
-  update: (id: string, patch: Partial<Pick<Photo, 'caption'>>) => void;
+  update: (id: string, patch: Partial<Pick<Photo, 'caption' | 'dateId'>>) => void;
   remove: (id: string) => void;
 }

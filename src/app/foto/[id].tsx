@@ -67,6 +67,7 @@ export default function PhotoDetail() {
           total={photos.length}
           onStep={step}
           onCaption={(caption) => update(photo.id, { caption })}
+          onLink={(dateId) => update(photo.id, { dateId })}
         />
       </KeyboardAvoid>
     </View>
