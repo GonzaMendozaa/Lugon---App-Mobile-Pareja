@@ -1,3 +1,5 @@
+'use no memo';
+// La librería del widget llama a estos componentes como funciones: el React Compiler no puede reescribirlos.
 /** Lo que se dibuja en el widget de la pantalla de inicio: la última instantánea de la otra persona. */
 import React from 'react';
 import { FlexWidget, ImageWidget, OverlapWidget, TextWidget } from 'react-native-android-widget';

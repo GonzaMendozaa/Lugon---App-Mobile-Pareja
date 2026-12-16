@@ -20,3 +20,8 @@ export async function buildSnapWidget(info: Pick<WidgetInfo, 'width' | 'height'>
   const state = await stateNow();
   return <SnapWidget state={state} width={info.width} height={info.height} />;
 }
+
+/** Lo que se ve mientras llega la respuesta de la nube. */
+export function loadingWidget(info: Pick<WidgetInfo, 'width' | 'height'>) {
+  return <SnapWidget state={{ kind: 'message', text: 'Cargando…' }} width={info.width} height={info.height} />;
+}
