@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { CelebrationHost } from '@/components/celebration';
+import { PhotoSyncHost } from '@/components/photo-sync-host';
 import { ReminderWatcher } from '@/components/reminder-watcher';
 import { KeyboardRoot, ToastHost } from '@/components/ui';
 import { useHydrated, useStore } from '@/store/store';
@@ -65,6 +66,7 @@ export default function RootLayout() {
         <ThemeProvider>
           <Shell />
           <ReminderWatcher />
+          <PhotoSyncHost />
           <ToastHost />
           <CelebrationHost />
         </ThemeProvider>

@@ -4,6 +4,7 @@ import { Share, View } from 'react-native';
 import { CoupleFields } from '@/components/couple-fields';
 import { Button, Card, Chip, Field, Heading, IconButton, Loading, Screen, showToast, Text } from '@/components/ui';
 import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, signIn, signOut, signUp } from '@/data/account';
+import { requestPhotoSync } from '@/data/photo-sync';
 import { accountError } from '@/lib/account-errors';
 import { emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
 import { goBack } from '@/lib/nav';
@@ -48,6 +49,7 @@ export default function Cuenta() {
     try {
       const note = await action();
       apply(await loadAccount());
+      requestPhotoSync();
       if (note) setMessage(note);
       if (done) showToast(done);
     } catch (e) {

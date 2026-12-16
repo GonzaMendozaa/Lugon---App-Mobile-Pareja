@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase';
 import { type Couple, type Who } from '@/store/store';
 
 export interface Space {
+  /** Identificador del espacio compartido */
+  coupleId: string;
   couple: Couple;
   /** Qué lugar ocupa quien está conectado */
   me: Who;
@@ -30,7 +32,7 @@ export async function loadAccount(): Promise<AccountState> {
   if (!user) return { status: 'signed-out' };
   const email = user.email ?? '';
 
-  const members = await supabase.from('members').select('user_id, slot');
+  const members = await supabase.from('members').select('user_id, slot, couple_id');
   if (members.error) throw members.error;
   const mine = members.data.find((m) => m.user_id === user.id);
   if (!mine) return { status: 'no-space', email };
@@ -49,6 +51,7 @@ export async function loadAccount(): Promise<AccountState> {
     status: 'paired',
     email,
     space: {
+      coupleId: mine.couple_id,
       couple: {
         nameA: couple.data.name_a,
         nameB: couple.data.name_b,

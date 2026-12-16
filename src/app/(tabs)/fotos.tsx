@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { AddPhotoSheet } from '@/components/add-photo-sheet';
 import { PhotoMosaic } from '@/components/photo-mosaic';
+import { SyncStatus } from '@/components/sync-status';
 import { Button, Empty, Heading, IconButton, Reveal, Screen } from '@/components/ui';
 import { usePhotos } from '@/data';
 
@@ -28,6 +29,8 @@ export default function Fotos() {
         subtitle={subtitle}
         right={<IconButton icon="add" label="Agregar fotos" filled onPress={() => setOpen(true)} />}
       />
+
+      <SyncStatus />
 
       {photos.length === 0 ? (
         <Reveal index={1}>

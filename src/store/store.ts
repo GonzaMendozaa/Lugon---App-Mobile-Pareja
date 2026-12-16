@@ -25,6 +25,10 @@ export interface Photo {
   by: Who;
   width?: number;
   height?: number;
+  /** Espacio compartido al que ya se subió; ausente = solo está en este teléfono */
+  coupleId?: string;
+  /** El pie se cambió acá y falta subirlo */
+  captionDirty?: boolean;
 }
 
 export interface Song {
@@ -108,6 +112,8 @@ interface State {
   /** Quién usa este dispositivo. Con cuentas (Fase 4) se deriva del usuario. */
   me: Who;
   photos: Photo[];
+  /** Fotos borradas acá que falta borrar en la nube */
+  photoTombstones: { id: string; coupleId: string | null }[];
   songs: Song[];
   dates: DatePlan[];
   reminders: Reminder[];
@@ -120,6 +126,13 @@ interface State {
   addPhotos: (items: Omit<Photo, 'id' | 'createdAt'>[]) => void;
   updatePhoto: (id: string, patch: Partial<Photo>) => void;
   removePhoto: (id: string) => void;
+  /** Cambios que deja la sincronización de fotos (no marcan nada como "pendiente de subir") */
+  applyPhotoSync: (change: {
+    remove?: string[];
+    update?: Record<string, Partial<Photo>>;
+    add?: Photo[];
+    dropTombstones?: string[];
+  }) => void;
 
   addSong: (s: Omit<Song, 'id' | 'createdAt'>) => void;
   removeSong: (id: string) => void;
@@ -153,6 +166,7 @@ const empty = {
   couple: null,
   me: 'a' as Who,
   photos: [],
+  photoTombstones: [] as { id: string; coupleId: string | null }[],
   songs: [],
   dates: [],
   reminders: [],
@@ -176,8 +190,39 @@ export const useStore = create<State>()(
           ],
         })),
       updatePhoto: (id, patch) =>
-        set((s) => ({ photos: s.photos.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-      removePhoto: (id) => set((s) => ({ photos: s.photos.filter((p) => p.id !== id) })),
+        set((s) => ({
+          photos: s.photos.map((p) =>
+            p.id === id
+              ? { ...p, ...patch, ...(patch.caption !== undefined && p.coupleId ? { captionDirty: true } : {}) }
+              : p,
+          ),
+        })),
+      removePhoto: (id) =>
+        set((s) => {
+          const photo = s.photos.find((p) => p.id === id);
+          if (!photo) return s;
+          // Aunque nunca se haya terminado de subir, pudo llegar a la nube: la lápida lo cubre.
+          const tombstone = { id, coupleId: photo.coupleId ?? null };
+          return {
+            photos: s.photos.filter((p) => p.id !== id),
+            photoTombstones: [...s.photoTombstones.filter((t) => t.id !== id), tombstone],
+          };
+        }),
+      applyPhotoSync: ({ remove = [], update = {}, add = [], dropTombstones = [] }) =>
+        set((s) => {
+          const gone = new Set(remove);
+          const known = new Set(s.photos.map((p) => p.id));
+          const photos = s.photos
+            .filter((p) => !gone.has(p.id))
+            .map((p) => (update[p.id] ? { ...p, ...update[p.id] } : p));
+          for (const p of add) if (!known.has(p.id)) photos.push(p);
+          photos.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          const drop = new Set(dropTombstones);
+          return {
+            photos,
+            photoTombstones: drop.size ? s.photoTombstones.filter((t) => !drop.has(t.id)) : s.photoTombstones,
+          };
+        }),
 
       addSong: (song) =>
         set((s) => ({ songs: [{ ...song, id: uid(), createdAt: now() }, ...s.songs] })),

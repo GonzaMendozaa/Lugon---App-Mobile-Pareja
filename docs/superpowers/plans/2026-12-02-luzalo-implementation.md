@@ -43,7 +43,7 @@ Cada pantalla usa la interfaz de repositorio, no el store directamente.
 - [ ] 4.2 `supabase/schema.sql`: tablas, bucket de fotos y políticas RLS por `couple_id`. Escrito y probado en Postgres local (`supabase/schema.test.ts`); falta ejecutarlo en el proyecto real.
 - [ ] 4.3 Auth por email y pantalla de acceso. Pantalla "Cuenta" escrita; falta probarla contra el proyecto real.
 - [ ] 4.4 Emparejado con código de invitación; `start_date` en `couples`. Código escrito; falta probarlo con dos cuentas.
-- [ ] 4.5 `src/data/supabase.ts`: repositorio con tiempo real y fotos en Storage; caché local.
+- [~] 4.5 `src/data/supabase.ts`: repositorio con tiempo real y fotos en Storage; caché local. Hecho solo para fotos (sube, baja, borra, pies y tiempo real, con pruebas de dos teléfonos); falta probarlo con dos cuentas reales. Pendiente: canciones, citas, recordatorios y notas.
 - [ ] 4.6 Presencia y edición compartida de notas ("está escribiendo").
 - [ ] 4.7 Configurar "Site URL" y "Redirect URLs" con la URL de Netlify.
 - [ ] 4.8 Prueba con dos sesiones.
