@@ -117,6 +117,10 @@ export interface ChecklistItem {
 export interface NoteSection {
   id: string;
   name: string;
+  /** Espacio compartido al que ya se subió; ausente = solo está en este teléfono */
+  coupleId?: string;
+  /** Se cambió acá y falta subirlo */
+  dirty?: boolean;
 }
 
 export interface Note {
@@ -131,7 +135,16 @@ export interface Note {
   /** Sección a la que pertenece; null o ausente = sin sección */
   sectionId?: string | null;
   updatedAt: string;
+  /** Quien la creó */
   by: Who;
+  /** Quien la tocó por última vez; sirve para "continuar donde lo dejaron" */
+  editedBy?: Who;
+  /** Espacio compartido al que ya se subió; ausente = solo está en este teléfono */
+  coupleId?: string;
+  /** Se cambió acá y falta subirlo */
+  dirty?: boolean;
+  /** Hora del servidor de la última versión sincronizada */
+  syncedAt?: string;
 }
 
 interface State {
@@ -147,6 +160,8 @@ interface State {
   /** Citas y puntajes borrados acá que falta borrar en la nube */
   dateTombstones: { id: string; coupleId: string | null }[];
   reviewTombstones: { id: string; coupleId: string | null }[];
+  noteTombstones: { id: string; coupleId: string | null }[];
+  sectionTombstones: { id: string; coupleId: string | null }[];
   reminders: Reminder[];
   notes: Note[];
   noteSections: NoteSection[];
@@ -180,6 +195,8 @@ interface State {
   /** Cambios que deja la sincronización de citas y puntajes (no los marcan como pendientes) */
   applyDateSync: (change: Change<DatePlan>) => void;
   applyReviewSync: (change: Change<Review>) => void;
+  applyNoteSync: (change: Change<Note>) => void;
+  applySectionSync: (change: Change<NoteSection>) => void;
 
   addReminder: (r: Omit<Reminder, 'id' | 'done'>) => string;
   updateReminder: (id: string, patch: Partial<Reminder>) => void;
@@ -231,6 +248,8 @@ const empty = {
   reviews: [] as Review[],
   dateTombstones: [] as { id: string; coupleId: string | null }[],
   reviewTombstones: [] as { id: string; coupleId: string | null }[],
+  noteTombstones: [] as { id: string; coupleId: string | null }[],
+  sectionTombstones: [] as { id: string; coupleId: string | null }[],
   reminders: [],
   notes: [],
   noteSections: [],
@@ -363,14 +382,43 @@ export const useStore = create<State>()(
 
       saveNote: (n) =>
         set((s) => {
-          const note = { ...n, updatedAt: now() };
+          const before = s.notes.find((x) => x.id === n.id);
+          const note: Note = {
+            ...n,
+            updatedAt: now(),
+            editedBy: s.me,
+            coupleId: before?.coupleId,
+            syncedAt: before?.syncedAt,
+            dirty: before?.coupleId ? true : undefined,
+          };
           return {
-            notes: s.notes.some((x) => x.id === n.id)
-              ? s.notes.map((x) => (x.id === n.id ? note : x))
-              : [note, ...s.notes],
+            notes: before ? s.notes.map((x) => (x.id === n.id ? note : x)) : [note, ...s.notes],
           };
         }),
-      removeNote: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+      removeNote: (id) =>
+        set((s) => {
+          const note = s.notes.find((n) => n.id === id);
+          if (!note) return s;
+          return {
+            notes: s.notes.filter((n) => n.id !== id),
+            noteTombstones: [...s.noteTombstones.filter((t) => t.id !== id), { id, coupleId: note.coupleId ?? null }],
+          };
+        }),
+      applyNoteSync: (change) =>
+        set((s) => ({
+          notes: applyChange(s.notes, change),
+          noteTombstones: withoutIds(s.noteTombstones, change.dropTombstones),
+        })),
+      applySectionSync: (change) =>
+        set((s) => {
+          const gone = new Set(change.remove ?? []);
+          return {
+            noteSections: applyChange(s.noteSections, change),
+            // Si la pareja borró la sección, sus notas quedan sin sección.
+            notes: gone.size ? s.notes.map((n) => (n.sectionId && gone.has(n.sectionId) ? { ...n, sectionId: null } : n)) : s.notes,
+            sectionTombstones: withoutIds(s.sectionTombstones, change.dropTombstones),
+          };
+        }),
 
       addNoteSection: (name) => {
         const existing = findSection(get().noteSections, name);
@@ -381,13 +429,23 @@ export const useStore = create<State>()(
       },
       renameNoteSection: (id, name) =>
         set((s) => ({
-          noteSections: s.noteSections.map((x) => (x.id === id ? { ...x, name: normalizeSectionName(name) } : x)),
+          noteSections: s.noteSections.map((x) =>
+            x.id === id ? { ...x, name: normalizeSectionName(name), ...(x.coupleId ? { dirty: true } : {}) } : x,
+          ),
         })),
       removeNoteSection: (id) =>
-        set((s) => ({
-          noteSections: s.noteSections.filter((x) => x.id !== id),
-          notes: s.notes.map((n) => (n.sectionId === id ? { ...n, sectionId: null } : n)),
-        })),
+        set((s) => {
+          const section = s.noteSections.find((x) => x.id === id);
+          if (!section) return s;
+          return {
+            noteSections: s.noteSections.filter((x) => x.id !== id),
+            // Las notas de esa sección cambian: hay que avisarle a la nube.
+            notes: s.notes.map((n) =>
+              n.sectionId === id ? { ...n, sectionId: null, ...(n.coupleId ? { dirty: true } : {}) } : n,
+            ),
+            sectionTombstones: [...s.sectionTombstones.filter((t) => t.id !== id), { id, coupleId: section.coupleId ?? null }],
+          };
+        }),
     }),
     {
       name: 'luzalo-store-v1',

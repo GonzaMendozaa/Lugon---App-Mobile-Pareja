@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { AnniversaryBanner } from '@/components/anniversary-banner';
 import { BellArt, CardRouteArt, RouteArt } from '@/components/art/tile-art';
 import { celebrate } from '@/components/celebration';
+import { ContinueNotes } from '@/components/continue-notes';
 import { HomeHero } from '@/components/home-hero';
 import { HomeTile } from '@/components/home-tile';
 import { ReminderRow } from '@/components/reminder-row';
@@ -100,8 +101,12 @@ export default function Home() {
         />
       </Reveal>
 
+      <Reveal index={3}>
+        <ContinueNotes now={now} />
+      </Reveal>
+
       {nextDate ? (
-        <Reveal index={3}>
+        <Reveal index={4}>
           <SectionLabel>Lo que viene</SectionLabel>
           <Card>
             <CardRouteArt tint={nextDate.tint} />
@@ -125,7 +130,7 @@ export default function Home() {
       ) : null}
 
       {todayReminders.length > 0 ? (
-        <Reveal index={4}>
+        <Reveal index={5}>
           <SectionLabel>Para hoy</SectionLabel>
           <Card style={{ gap: space.md }}>
             {todayReminders.slice(0, 3).map((r) => (

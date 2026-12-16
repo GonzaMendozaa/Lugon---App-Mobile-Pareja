@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store/store';
 
 import { loadAccount } from './account';
+import { type NotesBackend, type NotesStoreAccess, syncNotesAll } from './notes-sync-core';
 import { type SharedBackend, type SharedStoreAccess, syncShared } from './shared-sync-core';
 
 const PAGE = 1000;
@@ -113,6 +114,81 @@ function backendFor(client: Client): SharedBackend {
   };
 }
 
+function notesBackendFor(client: Client): NotesBackend {
+  return {
+    async listSections() {
+      const rows = await listAll((from, to) => client.from('note_sections').select('id, name').order('id').range(from, to));
+      return rows.map((r) => ({ id: r.id, name: r.name }));
+    },
+    async upsertSection(s) {
+      const { error } = await client.from('note_sections').upsert({ id: s.id, name: s.name }, { onConflict: 'id' });
+      if (error) throw error;
+    },
+    async removeSections(ids) {
+      const { error } = await client.from('note_sections').delete().in('id', ids);
+      if (error) throw error;
+    },
+    async listNotes() {
+      const rows = await listAll((from, to) =>
+        client
+          .from('notes')
+          .select('id, title, body, items, tags, tint, pinned, section_id, by, edited_by, updated_at')
+          .order('id')
+          .range(from, to),
+      );
+      return rows.map((r) => ({
+        id: r.id,
+        title: r.title,
+        body: r.body,
+        items: (r.items ?? []) as never,
+        tags: r.tags ?? [],
+        tint: (r.tint ?? null) as never,
+        pinned: r.pinned,
+        sectionId: r.section_id,
+        by: r.by as never,
+        editedBy: (r.edited_by ?? r.by) as never,
+        updatedAt: iso(r.updated_at),
+      }));
+    },
+    async upsertNote(n) {
+      const { data, error } = await client
+        .from('notes')
+        .upsert(
+          {
+            id: n.id,
+            title: n.title,
+            body: n.body,
+            items: n.items,
+            tags: n.tags,
+            tint: n.tint,
+            pinned: n.pinned,
+            section_id: n.sectionId ?? null,
+            by: n.by,
+            edited_by: n.editedBy ?? n.by,
+          },
+          { onConflict: 'id' },
+        )
+        .select('updated_at')
+        .single();
+      if (error) throw error;
+      return iso(data.updated_at);
+    },
+    async removeNotes(ids) {
+      const { error } = await client.from('notes').delete().in('id', ids);
+      if (error) throw error;
+    },
+  };
+}
+
+const notesStoreAccess: NotesStoreAccess = {
+  get: () => {
+    const { notes, noteTombstones, noteSections, sectionTombstones } = useStore.getState();
+    return { notes, noteTombstones, noteSections, sectionTombstones };
+  },
+  applyNotes: (change) => useStore.getState().applyNoteSync(change),
+  applySections: (change) => useStore.getState().applySectionSync(change),
+};
+
 const storeAccess: SharedStoreAccess = {
   get: () => {
     const { dates, dateTombstones, reviews, reviewTombstones } = useStore.getState();
@@ -135,12 +211,17 @@ async function once() {
 
   const result = await syncShared({ coupleId, me, backend: backendFor(supabase), store: storeAccess });
 
+  const notes = await syncNotesAll({ coupleId, backend: notesBackendFor(supabase), store: notesStoreAccess });
+
   if (result.datesDown > 0) {
     showToast(result.datesDown === 1 ? `${partnerName} planeó una cita` : `${partnerName} planeó ${result.datesDown} citas`);
   } else if (result.reviewsFromPartner > 0) {
     showToast(`${partnerName} puntuó una cita`);
   }
-  if (result.failed > 0) throw new Error('algunas citas o puntajes no se subieron');
+  else if (notes.fromPartner > 0) {
+    showToast(notes.fromPartner === 1 ? `${partnerName} tocó una nota` : `${partnerName} tocó ${notes.fromPartner} notas`);
+  }
+  if (result.failed + notes.failed > 0) throw new Error('algunas cosas no se subieron');
 }
 
 /** Pide una sincronización de citas y puntajes. Si ya hay una en curso, se repite apenas termine. */
@@ -167,11 +248,16 @@ export function requestSharedSync() {
 
 /** Lo que cambia cuando hay algo pendiente de subir o borrar; vacío = todo al día. */
 export function sharedPendingSignature(): string {
-  const { dates, dateTombstones, reviews, reviewTombstones } = useStore.getState();
+  const { dates, dateTombstones, reviews, reviewTombstones, notes, noteTombstones, noteSections: sections, sectionTombstones } =
+    useStore.getState();
   return [
     ...dates.filter((d) => !d.coupleId || d.dirty).map((d) => `d${d.id}`),
     ...dateTombstones.map((t) => `xd${t.id}`),
     ...reviews.filter((r) => !r.coupleId || r.dirty).map((r) => `r${r.id}${r.updatedAt}`),
     ...reviewTombstones.map((t) => `xr${t.id}`),
+    ...notes.filter((n) => !n.coupleId || n.dirty).map((n) => `n${n.id}${n.updatedAt}`),
+    ...noteTombstones.map((t) => `xn${t.id}`),
+    ...sections.filter((s) => !s.coupleId || s.dirty).map((s) => `s${s.id}${s.name}`),
+    ...sectionTombstones.map((t) => `xs${t.id}`),
   ].join(',');
 }

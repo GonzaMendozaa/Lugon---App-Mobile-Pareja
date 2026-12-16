@@ -26,6 +26,8 @@ export function SharedSyncHost() {
           .channel('shared-sync')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'dates' }, soon)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'date_reviews' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'note_sections' }, soon)
           .subscribe();
       } else if (!signedIn && channel) {
         void client.removeChannel(channel);

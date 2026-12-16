@@ -139,6 +139,12 @@ create table if not exists public.notes (
     references public.note_sections (id, couple_id) on delete set null (section_id)
 );
 
+-- Quién tocó la nota por última vez, y hora del servidor en cada cambio.
+alter table public.notes add column if not exists edited_by text check (edited_by in ('a', 'b'));
+drop trigger if exists notes_touch on public.notes;
+create trigger notes_touch before update on public.notes
+  for each row execute function public.touch_updated_at();
+
 -- ───────────── Reglas de acceso ─────────────
 
 alter table public.couples enable row level security;
