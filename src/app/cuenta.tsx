@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { syncNow } from '@/data/sync-now';
 import { accountError } from '@/lib/account-errors';
 import { emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
 import { goBack } from '@/lib/nav';
+import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store/store';
 import { space } from '@/theme/tokens';
 
@@ -30,6 +32,9 @@ export default function Cuenta() {
   const [confirming, setConfirming] = useState('');
   const [mySlot, setMySlot] = useState<'a' | 'b'>('a');
   const [form, setForm] = useState(emptyCoupleForm);
+
+  /** Sin sesión o sin espacio todavía no hay adónde volver. */
+  const locked = !!supabase && (account?.status === 'signed-out' || !local);
 
   /** Deja el dispositivo con los nombres y la fecha del espacio compartido. */
   const apply = useCallback((next: AccountState) => {
@@ -53,11 +58,14 @@ export default function Cuenta() {
     setMessage('');
     try {
       const note = await action();
-      apply(await loadAccount());
+      const next = await loadAccount();
+      apply(next);
       requestPhotoSync();
       requestSharedSync();
       if (note) setMessage(note);
       if (done) showToast(done);
+      // Recién ingresado (o emparejado): directo al inicio.
+      if (next.status === 'paired' && (key === 'submit' || key === 'join')) router.replace('/');
     } catch (e) {
       setMessage(accountError(e));
     } finally {
@@ -97,9 +105,13 @@ export default function Cuenta() {
   return (
     <Screen clearTabBar={false}>
       <View style={{ alignItems: 'flex-start', paddingTop: space.lg }}>
-        <IconButton icon="arrow-back" label="Volver" filled onPress={() => goBack('/')} />
+        {locked ? null : <IconButton icon="arrow-back" label="Volver" filled onPress={() => goBack('/')} />}
       </View>
-      <Heading title="Cuenta" subtitle="Para compartir su espacio entre los dos" />
+      {locked ? (
+        <Heading title="Luzalo" subtitle="Su rincón privado. Ingresá para entrar." />
+      ) : (
+        <Heading title="Cuenta" subtitle="Para compartir su espacio entre los dos" />
+      )}
 
       <View style={{ gap: space.md }}>
         {account === null ? (

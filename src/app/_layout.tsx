@@ -18,19 +18,23 @@ import { SharedSyncHost } from '@/components/shared-sync-host';
 import { UpdateHost } from '@/components/update-host';
 import { ReminderWatcher } from '@/components/reminder-watcher';
 import { KeyboardRoot, ToastHost } from '@/components/ui';
+import { type SessionState, useSession } from '@/data/use-session';
+import { supabase } from '@/lib/supabase';
 import { useHydrated, useStore } from '@/store/store';
 import { ThemeProvider, useTheme } from '@/theme/theme-context';
 
 SplashScreen.preventAutoHideAsync();
 
-function Shell() {
+function Shell({ session }: { session: SessionState }) {
   const { color, mode } = useTheme();
   const hasCouple = useStore((s) => s.couple !== null);
+  // Para usar la app hay que haber iniciado sesión; sin sesión solo existe la pantalla de Cuenta.
+  const signedIn = session === 'in';
   return (
     <>
       <StatusBar style={mode === 'light' ? 'dark' : 'light'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.background } }}>
-        <Stack.Protected guard={hasCouple}>
+        <Stack.Protected guard={signedIn && hasCouple}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="foto/[id]" options={{ animation: 'fade' }} />
           <Stack.Screen name="cita/[id]" />
@@ -38,10 +42,11 @@ function Shell() {
           <Stack.Screen name="instantanea" />
           <Stack.Screen name="nota/[id]" />
         </Stack.Protected>
-        <Stack.Protected guard={!hasCouple}>
+        {/* La bienvenida sin cuenta solo se usa si esta versión no tiene Supabase configurado. */}
+        <Stack.Protected guard={!supabase && !hasCouple}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
-        {/* Siempre disponible: quien recibe un código entra acá antes de tener datos. */}
+        {/* Siempre disponible: acá se ingresa, se crea el espacio o se usa el código. */}
         <Stack.Screen name="cuenta" />
       </Stack>
     </>
@@ -57,7 +62,8 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
   });
   const hydrated = useHydrated();
-  const ready = (fontsLoaded || !!fontError) && hydrated;
+  const session = useSession();
+  const ready = (fontsLoaded || !!fontError) && hydrated && session !== 'loading';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -69,7 +75,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardRoot>
         <ThemeProvider>
-          <Shell />
+          <Shell session={session} />
           <ReminderWatcher />
           <PhotoSyncHost />
           <SharedSyncHost />
