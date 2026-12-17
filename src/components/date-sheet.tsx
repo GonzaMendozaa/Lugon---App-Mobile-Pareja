@@ -4,9 +4,10 @@ import { ScrollView, View } from 'react-native';
 
 import { MapView } from '@/components/map/MapView';
 import { useCoverUri } from '@/components/place-cover';
+import { DateTimeFields } from '@/components/date-time-fields';
 import { Button, Field, PressableScale, Sheet, Tag, Text, showToast } from '@/components/ui';
 import { type NewDate, usePhotos } from '@/data';
-import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
+import { parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
 import { type LatLng, type Place } from '@/lib/geo';
 import { getCurrentCoords } from '@/lib/location';
 import { findPlaceImage, photoCover } from '@/lib/place-image';
@@ -225,28 +226,7 @@ export function DateSheet({ visible, onClose, onSubmit, initial }: Props) {
   return (
     <Sheet visible={visible} title={initial ? 'Editar cita' : 'Nueva cita'} onClose={onClose}>
       <Field label="Qué van a hacer" value={title} onChangeText={edit(setTitle)} placeholder="Cena en Palermo" />
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        <View style={{ flex: 3 }}>
-          <Field
-            label="Día"
-            value={date}
-            onChangeText={(t) => edit(setDate)(maskDate(t))}
-            placeholder="DD/MM/AAAA"
-            keyboardType="number-pad"
-            maxLength={10}
-          />
-        </View>
-        <View style={{ flex: 2 }}>
-          <Field
-            label="Hora"
-            value={time}
-            onChangeText={(t) => edit(setTime)(maskTime(t))}
-            placeholder="HH:MM"
-            keyboardType="number-pad"
-            maxLength={5}
-          />
-        </View>
-      </View>
+      <DateTimeFields date={date} time={time} onDate={edit(setDate)} onTime={edit(setTime)} />
       <Field label="Lugar (opcional)" value={placeName} onChangeText={editPlace(setPlaceName)} placeholder="Nombre del lugar" />
       <Field
         label="Dirección o enlace de Google Maps (opcional)"

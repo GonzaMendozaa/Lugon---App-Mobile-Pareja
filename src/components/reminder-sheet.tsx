@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AdvancePicker } from '@/components/advance-picker';
+import { DateTimeFields } from '@/components/date-time-fields';
 import { Button, Chip, Field, Sheet, showToast, Text } from '@/components/ui';
 import { type NewReminder } from '@/data';
 import { confirmAsync } from '@/lib/confirm';
-import { maskDate, maskTime, parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
+import { parseDateTime, toDateInput, toTimeInput } from '@/lib/date';
 import { advanceText, advanceTime, nextFullHour } from '@/lib/reminders';
 import { useMinuteClock } from '@/lib/use-clock';
 import { type Reminder } from '@/store/store';
@@ -71,28 +72,7 @@ export function ReminderSheet({ visible, onClose, onSubmit, initial, onDelete }:
         <Chip label="Mañana" active={date === inDays(1)} onPress={() => edit(setDate)(inDays(1))} />
         <Chip label="En una semana" active={date === inDays(7)} onPress={() => edit(setDate)(inDays(7))} />
       </View>
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        <View style={{ flex: 3 }}>
-          <Field
-            label="Día"
-            value={date}
-            onChangeText={(t) => edit(setDate)(maskDate(t))}
-            placeholder="DD/MM/AAAA"
-            keyboardType="number-pad"
-            maxLength={10}
-          />
-        </View>
-        <View style={{ flex: 2 }}>
-          <Field
-            label="Hora"
-            value={time}
-            onChangeText={(t) => edit(setTime)(maskTime(t))}
-            placeholder="HH:MM"
-            keyboardType="number-pad"
-            maxLength={5}
-          />
-        </View>
-      </View>
+      <DateTimeFields date={date} time={time} onDate={edit(setDate)} onTime={edit(setTime)} disablePast={!initial} />
       <AdvancePicker value={advance} onChange={setAdvance} />
       {missed.length > 0 ? (
         <Text variant="caption" tone="muted">

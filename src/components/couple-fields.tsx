@@ -1,6 +1,7 @@
+import { DatePickerField } from '@/components/date-time-fields';
 import { Field } from '@/components/ui';
 import { type CoupleForm } from '@/lib/couple-form';
-import { maskDate, maskTime } from '@/lib/date';
+import { maskTime } from '@/lib/date';
 
 /** Los cuatro datos con los que empieza un espacio. */
 export function CoupleFields({ value, onChange }: { value: CoupleForm; onChange: (next: CoupleForm) => void }) {
@@ -9,14 +10,7 @@ export function CoupleFields({ value, onChange }: { value: CoupleForm; onChange:
     <>
       <Field label="Tu nombre" value={value.nameA} onChangeText={edit('nameA')} placeholder="Gonzalo" autoCapitalize="words" maxLength={40} />
       <Field label="Nombre de tu pareja" value={value.nameB} onChangeText={edit('nameB')} placeholder="Luana" autoCapitalize="words" maxLength={40} />
-      <Field
-        label="Día en que empezaron"
-        value={value.date}
-        onChangeText={(t) => edit('date')(maskDate(t))}
-        placeholder="DD/MM/AAAA"
-        keyboardType="number-pad"
-        maxLength={10}
-      />
+      <DatePickerField label="Día en que empezaron" value={value.date} onChange={edit('date')} disableFuture />
       <Field
         label="Hora (opcional)"
         value={value.time}
