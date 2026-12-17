@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { SpotifySearch } from '@/components/spotify-search';
 import { Button, Dots, Field, PressableScale, Sheet, showToast, Text } from '@/components/ui';
 import { type NewSong } from '@/data';
 import { normalizeUrl } from '@/lib/links';
@@ -78,6 +79,15 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
 
   return (
     <Sheet visible={visible} title="Nueva canción" onClose={close}>
+      <SpotifySearch
+        onPick={(track) => {
+          setTitle(track.title);
+          setArtist(track.artist);
+          setUrl(track.url);
+          setCoverUri(track.cover || undefined);
+          setError('');
+        }}
+      />
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={coverUri ? 'Cambiar portada' : 'Agregar portada'}

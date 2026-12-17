@@ -1,0 +1,36 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import handler from '../netlify/functions/spotify-search.mjs';
+
+const call = (q, auth = 'Bearer x') => handler(new Request(`https://x/?q=${q}`, { headers: auth ? { authorization: auth } : {} }));
+const reply = (body, ok = true) => ({ ok, status: ok ? 200 : 401, json: async () => body });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe('spotify-search', () => {
+  it('rechaza a quien no tiene sesión y avisa si faltan las claves', async () => {
+    vi.stubEnv('EXPO_PUBLIC_SUPABASE_URL', 'https://s');
+    vi.stubEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY', 'k');
+    vi.stubGlobal('fetch', async () => reply({}));
+    expect((await call('abc', '')).status).toBe(401);
+    expect((await call('abc')).status).toBe(503);
+  });
+
+  it('devuelve solo lo que usa la app', async () => {
+    vi.stubEnv('EXPO_PUBLIC_SUPABASE_URL', 'https://s');
+    vi.stubEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY', 'k');
+    vi.stubEnv('SPOTIFY_CLIENT_ID', 'id');
+    vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'secret');
+    vi.stubGlobal('fetch', async (url) => {
+      if (String(url).includes('/auth/v1/user')) return reply({});
+      if (String(url).includes('api/token')) return reply({ access_token: 't', expires_in: 3600 });
+      return reply({
+        tracks: { items: [{ id: '1', name: 'Tema', artists: [{ name: 'A' }, { name: 'B' }], external_urls: { spotify: 'https://s/1' }, album: { images: [{ url: 'g' }, { url: 'm' }] } }] },
+      });
+    });
+    expect(await (await call('tema')).json()).toEqual({ tracks: [{ id: '1', title: 'Tema', artist: 'A, B', url: 'https://s/1', cover: 'm' }] });
+  });
+});

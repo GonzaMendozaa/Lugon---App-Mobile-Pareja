@@ -36,7 +36,8 @@ function songsBackend(client: Client, coupleId: string): RecordsBackend<Song, Re
       }));
     },
     async upsert(song) {
-      let coverPath = song.coverPath ?? null;
+      // Las portadas de Spotify ya están en internet: se guarda la dirección, sin copiarlas.
+      let coverPath = song.coverPath ?? (song.coverUri?.startsWith('http') ? song.coverUri : null);
       if (song.coverUri && !coverPath) {
         const bytes = Platform.OS === 'web' ? await (await fetch(song.coverUri)).arrayBuffer() : await new File(song.coverUri).arrayBuffer();
         coverPath = `${coupleId}/songs/${song.id}.jpg`;
@@ -57,11 +58,12 @@ function songsBackend(client: Client, coupleId: string): RecordsBackend<Song, Re
     async remove(ids) {
       const { data, error } = await client.from('songs').delete().in('id', ids).select('cover_path');
       if (error) throw error;
-      const paths = data.flatMap((r) => (r.cover_path ? [r.cover_path] : []));
+      const paths = data.flatMap((r) => (r.cover_path && !r.cover_path.startsWith('http') ? [r.cover_path] : []));
       if (paths.length) await client.storage.from(BUCKET).remove(paths);
     },
     async receive({ updatedAt: _u, coverPath, ...song }) {
       if (!coverPath) return { ...song, coverPath: undefined };
+      if (coverPath.startsWith('http')) return { ...song, coverPath, coverUri: coverPath };
       const web = Platform.OS === 'web';
       const { data, error } = await client.storage.from(BUCKET).createSignedUrl(coverPath, web ? 31_536_000 : 120);
       if (error) throw error;
