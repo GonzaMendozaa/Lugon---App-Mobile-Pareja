@@ -7,6 +7,7 @@ import { Button, Card, Chip, Field, Heading, IconButton, Loading, Screen, showTo
 import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, signIn, signOut, signUp } from '@/data/account';
 import { requestPhotoSync } from '@/data/photo-sync';
 import { requestSharedSync } from '@/data/shared-sync';
+import { syncNow } from '@/data/sync-now';
 import { accountError } from '@/lib/account-errors';
 import { emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
 import { goBack } from '@/lib/nav';
@@ -174,6 +175,19 @@ export default function Cuenta() {
                 {account.space.partnerJoined ? 'Ya están emparejados.' : 'Falta que se sume tu pareja.'}
               </Text>
             </Card>
+
+            <Button
+              variant="secondary"
+              icon="sync-outline"
+              label="Sincronizar ahora"
+              loading={pending === 'sync'}
+              disabled={busy}
+              onPress={async () => {
+                setPending('sync');
+                showToast(await syncNow());
+                setPending(null);
+              }}
+            />
 
             {!account.space.partnerJoined ? (
               <Card style={{ gap: space.md }}>

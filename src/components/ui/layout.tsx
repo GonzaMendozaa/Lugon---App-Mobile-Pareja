@@ -8,6 +8,7 @@ import { layout, motion, radius, space } from '@/theme/tokens';
 
 import { KeyboardScroll } from './keyboard';
 import { Reveal } from './motion';
+import { PullToSync } from './pull-to-sync';
 import { Text } from './text';
 
 /** Contenedor de pantalla: fondo, safe area, scroll y ancho máximo en web. */
@@ -46,6 +47,7 @@ export function Screen({
             ref={scrollRef}
             contentContainerStyle={{ paddingHorizontal: layout.screenPadding, paddingBottom: bottom, flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
+            refreshControl={clearTabBar ? <PullToSync /> : undefined}
             onScroll={onScroll}
             scrollEventThrottle={onScroll ? 16 : undefined}
             showsVerticalScrollIndicator={false}>

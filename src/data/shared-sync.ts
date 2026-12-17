@@ -198,7 +198,7 @@ const storeAccess: SharedStoreAccess = {
   applyReviews: (change) => useStore.getState().applyReviewSync(change),
 };
 
-let running = false;
+let current: Promise<void> | null = null;
 let again = false;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -224,26 +224,35 @@ async function once() {
   if (result.failed + notes.failed > 0) throw new Error('algunas cosas no se subieron');
 }
 
-/** Pide una sincronización de citas y puntajes. Si ya hay una en curso, se repite apenas termine. */
-export function requestSharedSync() {
-  if (running) {
+/**
+ * Sincroniza y avisa cuando termina; falla si algo no se pudo (y lo reintenta solo más tarde).
+ * Si ya hay una en curso, se suma a ella y se repite apenas termine la vuelta actual.
+ */
+export function syncSharedNow(): Promise<void> {
+  if (current) {
     again = true;
-    return;
+    return current;
   }
-  running = true;
-  void (async () => {
-    clearTimeout(retryTimer);
+  clearTimeout(retryTimer);
+  current = (async () => {
     try {
       do {
         again = false;
         await once();
       } while (again);
-    } catch {
+    } catch (e) {
       retryTimer = setTimeout(requestSharedSync, RETRY_MS);
+      throw e;
     } finally {
-      running = false;
+      current = null;
     }
   })();
+  return current;
+}
+
+/** Pide una sincronización sin esperar el resultado. */
+export function requestSharedSync() {
+  void syncSharedNow().catch(() => {});
 }
 
 /** Lo que cambia cuando hay algo pendiente de subir o borrar; vacío = todo al día. */
