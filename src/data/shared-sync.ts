@@ -208,6 +208,8 @@ async function once() {
   if (account.status !== 'paired') return;
   const { couple, me, coupleId } = account.space;
   const partnerName = me === 'a' ? couple.nameB : couple.nameA;
+  // Si cambiaron los nombres o la fecha (por ejemplo, se sumó la pareja), se ven sin reingresar.
+  useStore.setState({ couple, me });
 
   const result = await syncShared({ coupleId, me, backend: backendFor(supabase), store: storeAccess });
 

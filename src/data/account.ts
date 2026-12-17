@@ -1,4 +1,5 @@
 /** Cuentas y emparejado. Todo pasa por las reglas definidas en supabase/schema.sql. */
+import { type PersonName, readName } from '@/lib/names';
 import { supabase } from '@/lib/supabase';
 import { type Couple, type Who } from '@/store/store';
 
@@ -16,8 +17,8 @@ export interface Space {
 export type AccountState =
   | { status: 'off' }
   | { status: 'signed-out' }
-  | { status: 'no-space'; email: string }
-  | { status: 'paired'; email: string; space: Space };
+  | { status: 'no-space'; email: string; name: PersonName }
+  | { status: 'paired'; email: string; name: PersonName; space: Space };
 
 function client() {
   if (!supabase) throw new Error('Supabase no está configurado.');
@@ -31,11 +32,12 @@ export async function loadAccount(): Promise<AccountState> {
   const user = data.session?.user;
   if (!user) return { status: 'signed-out' };
   const email = user.email ?? '';
+  const name = readName(user.user_metadata);
 
   const members = await supabase.from('members').select('user_id, slot, couple_id');
   if (members.error) throw members.error;
   const mine = members.data.find((m) => m.user_id === user.id);
-  if (!mine) return { status: 'no-space', email };
+  if (!mine) return { status: 'no-space', email, name };
 
   const couple = await supabase.from('couples').select('name_a, name_b, start_date').single();
   if (couple.error) throw couple.error;
@@ -50,6 +52,7 @@ export async function loadAccount(): Promise<AccountState> {
   return {
     status: 'paired',
     email,
+    name,
     space: {
       coupleId: mine.couple_id,
       couple: {
@@ -64,11 +67,34 @@ export async function loadAccount(): Promise<AccountState> {
   };
 }
 
-export async function signUp(email: string, password: string) {
-  const { data, error } = await client().auth.signUp({ email: email.trim(), password });
+export async function signUp(email: string, password: string, name: PersonName) {
+  const { data, error } = await client().auth.signUp({
+    email: email.trim(),
+    password,
+    options: { data: { first_name: name.first, last_name: name.last } },
+  });
   if (error) throw error;
   /** Sin sesión: el proyecto todavía pide confirmar el correo */
   return { needsConfirmation: !data.session };
+}
+
+/** Pone el nombre de quien está conectado en su lugar del espacio (si ya tiene uno). */
+export async function applyMyName(first: string) {
+  const account = await loadAccount();
+  if (account.status !== 'paired' || !first) return;
+  const { coupleId, me } = account.space;
+  const { error } = await client()
+    .from('couples')
+    .update(me === 'a' ? { name_a: first } : { name_b: first })
+    .eq('id', coupleId);
+  if (error) throw error;
+}
+
+/** Cambia tu nombre y apellido, y cómo aparecés en el espacio. */
+export async function setMyName(name: PersonName) {
+  const { error } = await client().auth.updateUser({ data: { first_name: name.first, last_name: name.last } });
+  if (error) throw error;
+  await applyMyName(name.first);
 }
 
 export async function signIn(email: string, password: string) {

@@ -3,14 +3,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
 import { ConfirmEmailSheet } from '@/components/confirm-email-sheet';
-import { CoupleFields } from '@/components/couple-fields';
+import { DatePickerField } from '@/components/date-time-fields';
 import { Button, Card, Chip, Field, Heading, IconButton, Loading, Screen, showToast, Text } from '@/components/ui';
-import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, signIn, signOut, signUp } from '@/data/account';
+import { type AccountState, createSpace, joinSpace, loadAccount, newInvite, setMyName, signIn, signOut, signUp } from '@/data/account';
 import { requestPhotoSync } from '@/data/photo-sync';
 import { requestSharedSync } from '@/data/shared-sync';
 import { syncNow } from '@/data/sync-now';
 import { accountError } from '@/lib/account-errors';
-import { emptyCoupleForm, parseCoupleForm } from '@/lib/couple-form';
+import { parseCoupleForm } from '@/lib/couple-form';
+import { maskTime, toDateInput, toTimeInput } from '@/lib/date';
+import { PARTNER_PLACEHOLDER, parseName } from '@/lib/names';
 import { goBack } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store/store';
@@ -30,8 +32,12 @@ export default function Cuenta() {
   const [code, setCode] = useState('');
   /** Email al que se mandó la confirmación; vacío = aviso cerrado */
   const [confirming, setConfirming] = useState('');
-  const [mySlot, setMySlot] = useState<'a' | 'b'>('a');
-  const [form, setForm] = useState(emptyCoupleForm);
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  /** Si el dispositivo ya tenía una fecha cargada, se usa de entrada */
+  const [startDate, setStartDate] = useState(() => (local ? toDateInput(new Date(local.startDate)) : ''));
+  const [startTime, setStartTime] = useState(() => (local ? toTimeInput(new Date(local.startDate)) : ''));
+  const [editingName, setEditingName] = useState(false);
 
   /** Sin sesión o sin espacio todavía no hay adónde volver. */
   const locked = !!supabase && (account?.status === 'signed-out' || !local);
@@ -39,6 +45,12 @@ export default function Cuenta() {
   /** Deja el dispositivo con los nombres y la fecha del espacio compartido. */
   const apply = useCallback((next: AccountState) => {
     setAccount(next);
+    if (next.status === 'no-space' || next.status === 'paired') {
+      // Las cuentas anteriores no tienen nombre guardado: se parte del que figura en el espacio.
+      const shown = next.status === 'paired' ? (next.space.me === 'a' ? next.space.couple.nameA : next.space.couple.nameB) : '';
+      setFirst(next.name.first || shown);
+      setLast(next.name.last);
+    }
     if (next.status === 'paired') useStore.setState({ couple: next.space.couple, me: next.space.me });
   }, []);
 
@@ -80,25 +92,55 @@ export default function Cuenta() {
     }
     void run('submit', async () => {
       if (mode === 'in') return signIn(email, password);
-      const { needsConfirmation } = await signUp(email, password);
+      const name = parseName(first, last);
+      if ('error' in name) return name.error;
+      const { needsConfirmation } = await signUp(email, password, name);
       if (needsConfirmation) setConfirming(email.trim());
     });
   };
 
-  /** Crea el espacio con los datos del dispositivo o, si no hay, con los del formulario. */
+  /** Crea el espacio con tu nombre; el de tu pareja se completa cuando se une. */
   const create = () => {
-    if (local) return void run('create', () => createSpace(local, mySlot), 'Espacio creado');
-    const result = parseCoupleForm(form);
+    const name = parseName(first, last);
+    if ('error' in name) return setMessage(name.error);
+    const result = parseCoupleForm({ nameA: name.first, nameB: PARTNER_PLACEHOLDER, date: startDate, time: startTime });
     if ('error' in result) return setMessage(result.error);
-    // En el formulario "Tu nombre" va primero: quien lo completa es la persona 'a'.
-    void run('create', () => createSpace(result.couple, 'a'), 'Espacio creado');
+    void run('create', async () => {
+      await createSpace(result.couple, 'a');
+      await setMyName(name);
+    }, 'Espacio creado');
   };
+
+  const join = () => {
+    const name = parseName(first, last);
+    if ('error' in name) return setMessage(name.error);
+    void run('join', async () => {
+      await joinSpace(code);
+      await setMyName(name);
+    }, '¡Ya están juntos!');
+  };
+
+  const saveName = () => {
+    const name = parseName(first, last);
+    if ('error' in name) return setMessage(name.error);
+    void run('name', async () => {
+      await setMyName(name);
+      setEditingName(false);
+    }, 'Nombre guardado');
+  };
+
+  const nameFields = (
+    <>
+      <Field label="Tu nombre" value={first} onChangeText={setFirst} autoCapitalize="words" autoComplete="given-name" maxLength={40} />
+      <Field label="Tu apellido" value={last} onChangeText={setLast} autoCapitalize="words" autoComplete="family-name" maxLength={40} />
+    </>
+  );
 
   const joinCard = (title: string) => (
     <Card style={{ gap: space.md }}>
       <Text variant="heading">{title}</Text>
       <Field label="Código de invitación" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={10} />
-      <Button variant="secondary" label="Unirme" loading={pending === 'join'} disabled={busy || code.trim().length < 10} onPress={() => run('join', () => joinSpace(code), '¡Ya están juntos!')} />
+      <Button variant="secondary" label="Unirme" loading={pending === 'join'} disabled={busy || code.trim().length < 10} onPress={join} />
     </Card>
   );
 
@@ -126,6 +168,7 @@ export default function Cuenta() {
               <Chip label="Ingresar" active={mode === 'in'} onPress={() => setMode('in')} />
               <Chip label="Crear cuenta" active={mode === 'up'} onPress={() => setMode('up')} />
             </View>
+            {mode === 'up' ? nameFields : null}
             <Field
               label="Email"
               value={email}
@@ -154,21 +197,16 @@ export default function Cuenta() {
             <Text variant="label" tone="muted">
               Uno de los dos crea el espacio y le pasa el código al otro.
             </Text>
+            {account.name.first ? null : <Card style={{ gap: space.md }}>{nameFields}</Card>}
             <Card style={{ gap: space.md }}>
               <Text variant="heading">Crear su espacio</Text>
-              {local ? (
-                <>
-                  <Text variant="label" tone="muted">
-                    ¿Quién sos vos?
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: space.sm }}>
-                    <Chip label={local.nameA} active={mySlot === 'a'} onPress={() => setMySlot('a')} />
-                    <Chip label={local.nameB} active={mySlot === 'b'} onPress={() => setMySlot('b')} />
-                  </View>
-                </>
-              ) : (
-                <CoupleFields value={form} onChange={setForm} />
-              )}
+              <DatePickerField
+                label="Día en que empezaron"
+                value={startDate}
+                onChange={setStartDate}
+                disableFuture
+              />
+              <Field label="Hora (opcional)" value={startTime} onChangeText={(t) => setStartTime(maskTime(t))} placeholder="HH:MM" keyboardType="number-pad" maxLength={5} />
               <Button label="Crear y generar código" icon="heart-outline" loading={pending === 'create'} disabled={busy} onPress={create} />
             </Card>
             {joinCard('Tengo un código')}
@@ -200,6 +238,15 @@ export default function Cuenta() {
                 setPending(null);
               }}
             />
+
+            {editingName ? (
+              <Card style={{ gap: space.md }}>
+                {nameFields}
+                <Button label="Guardar mi nombre" loading={pending === 'name'} disabled={busy} onPress={saveName} />
+              </Card>
+            ) : (
+              <Button variant="ghost" icon="create-outline" label="Cambiar mi nombre" onPress={() => setEditingName(true)} />
+            )}
 
             {!account.space.partnerJoined ? (
               <Card style={{ gap: space.md }}>
