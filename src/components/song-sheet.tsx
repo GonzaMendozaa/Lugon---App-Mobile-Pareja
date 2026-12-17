@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { SpotifySearch } from '@/components/spotify-search';
 import { Button, Dots, Field, PressableScale, Sheet, showToast, Text } from '@/components/ui';
 import { type NewSong } from '@/data';
+import { haptic } from '@/lib/haptics';
 import { normalizeUrl } from '@/lib/links';
 import { persistImage } from '@/lib/photos';
 import { useTheme } from '@/theme/theme-context';
@@ -15,10 +16,15 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   onSubmit: (song: NewSong) => void;
+  /** Enlaces de las canciones que ya están en la lista */
+  savedUrls: string[];
 };
 
-/** Formulario para guardar una canción. Solo título y artista son obligatorios. */
-export function SongSheet({ visible, onClose, onSubmit }: Props) {
+/**
+ * Agregar canciones: se busca en Spotify y un toque la guarda (se pueden sumar varias seguidas).
+ * La carga a mano queda para lo que no esté en Spotify.
+ */
+export function SongSheet({ visible, onClose, onSubmit, savedUrls }: Props) {
   const { color } = useTheme();
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
@@ -26,6 +32,7 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
   const [note, setNote] = useState('');
   const [coverUri, setCoverUri] = useState<string | undefined>();
   const [error, setError] = useState('');
+  const [manual, setManual] = useState(false);
   const [loadingCover, setLoadingCover] = useState(false);
 
   const edit = (setter: (v: string) => void) => (v: string) => {
@@ -40,6 +47,7 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
     setNote('');
     setCoverUri(undefined);
     setError('');
+    setManual(false);
   };
 
   const close = () => {
@@ -78,16 +86,9 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
   };
 
   return (
-    <Sheet visible={visible} title="Nueva canción" onClose={close}>
-      <SpotifySearch
-        onPick={(track) => {
-          setTitle(track.title);
-          setArtist(track.artist);
-          setUrl(track.url);
-          setCoverUri(track.cover || undefined);
-          setError('');
-        }}
-      />
+    <Sheet visible={visible} title={manual ? 'Cargar a mano' : 'Agregar canciones'} onClose={close}>
+      {manual ? (
+        <>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={coverUri ? 'Cambiar portada' : 'Agregar portada'}
@@ -130,6 +131,20 @@ export function SongSheet({ visible, onClose, onSubmit }: Props) {
         </Text>
       ) : null}
       <Button label="Guardar canción" icon="musical-notes-outline" disabled={loadingCover} onPress={submit} />
+          <Button label="Volver a la búsqueda" variant="ghost" onPress={() => setManual(false)} />
+        </>
+      ) : (
+        <>
+          <SpotifySearch
+            savedUrls={savedUrls}
+            onPick={(track) => {
+              haptic.tap();
+              onSubmit({ title: track.title, artist: track.artist, url: track.url, note: '', coverUri: track.cover || undefined });
+            }}
+          />
+          <Button label="¿No está? Cargala a mano" variant="ghost" onPress={() => setManual(true)} />
+        </>
+      )}
     </Sheet>
   );
 }

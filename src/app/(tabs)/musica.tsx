@@ -89,6 +89,7 @@ export default function Musica() {
 
       <SongSheet
         visible={open}
+        savedUrls={songs.map((s) => s.url)}
         onClose={() => setOpen(false)}
         onSubmit={(song) => {
           add(song);
