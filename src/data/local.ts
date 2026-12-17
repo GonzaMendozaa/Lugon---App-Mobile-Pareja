@@ -92,7 +92,7 @@ const cancelAll = (ids: (string | undefined)[] = []) => Promise.all(ids.map(canc
  * (Re)programa los avisos de un recordatorio (anticipados y a su hora) según su estado actual.
  * Devuelve false si alguno no se pudo programar en el dispositivo.
  */
-async function syncAlert(id: string): Promise<boolean> {
+export async function syncAlert(id: string): Promise<boolean> {
   const version = (alertVersion.get(id) ?? 0) + 1;
   alertVersion.set(id, version);
 

@@ -32,6 +32,8 @@ export function SharedSyncHost() {
           .on('postgres_changes', { event: '*', schema: 'public', table: 'dates' }, soon)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'date_reviews' }, soon)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'songs' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reminders' }, soon)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'note_sections' }, soon)
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'snaps' }, () => void onSnapArrived())
           .subscribe();

@@ -212,6 +212,16 @@ create trigger notes_touch before update on public.notes
 
 -- ───────────── Reglas de acceso ─────────────
 
+-- Canciones y recordatorios guardan cuándo se tocaron por última vez: gana el cambio más reciente.
+alter table public.songs add column if not exists updated_at timestamptz not null default now();
+alter table public.reminders add column if not exists updated_at timestamptz not null default now();
+drop trigger if exists songs_touch on public.songs;
+create trigger songs_touch before update on public.songs
+  for each row execute function public.touch_updated_at();
+drop trigger if exists reminders_touch on public.reminders;
+create trigger reminders_touch before update on public.reminders
+  for each row execute function public.touch_updated_at();
+
 alter table public.couples enable row level security;
 alter table public.members enable row level security;
 alter table public.invites enable row level security;

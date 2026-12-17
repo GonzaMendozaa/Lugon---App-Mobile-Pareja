@@ -43,9 +43,15 @@ export interface Song {
   note: string;
   /** Portada opcional; sin portada se muestra un bloque del color `tint` */
   coverUri?: string;
+  /** Dónde quedó la portada en la nube */
+  coverPath?: string;
   tint: TintName;
   createdAt: string;
   by: Who;
+  coupleId?: string;
+  dirty?: boolean;
+  /** Hora del servidor de la última versión sincronizada */
+  syncedAt?: string;
 }
 
 export interface DatePlan {
@@ -105,6 +111,10 @@ export interface Reminder {
   /** Notificaciones programadas en este dispositivo */
   notificationIds?: string[];
   by: Who;
+  coupleId?: string;
+  dirty?: boolean;
+  /** Hora del servidor de la última versión sincronizada */
+  syncedAt?: string;
 }
 
 export interface ChecklistItem {
@@ -163,6 +173,10 @@ interface State {
   noteTombstones: { id: string; coupleId: string | null }[];
   sectionTombstones: { id: string; coupleId: string | null }[];
   reminders: Reminder[];
+  songTombstones: { id: string; coupleId: string | null }[];
+  reminderTombstones: { id: string; coupleId: string | null }[];
+  applySongSync: (change: Change<Song>) => void;
+  applyReminderSync: (change: Change<Reminder>) => void;
   notes: Note[];
   noteSections: NoteSection[];
 
@@ -243,6 +257,8 @@ const empty = {
   me: 'a' as Who,
   photos: [],
   photoTombstones: [] as { id: string; coupleId: string | null }[],
+  songTombstones: [] as { id: string; coupleId: string | null }[],
+  reminderTombstones: [] as { id: string; coupleId: string | null }[],
   songs: [],
   dates: [],
   reviews: [] as Review[],
@@ -307,13 +323,18 @@ export const useStore = create<State>()(
 
       addSong: (song) =>
         set((s) => ({ songs: [{ ...song, id: uid(), createdAt: now() }, ...s.songs] })),
-      removeSong: (id) => set((s) => ({ songs: s.songs.filter((x) => x.id !== id) })),
+      removeSong: (id) =>
+        set((s) => ({
+          songs: s.songs.filter((x) => x.id !== id),
+          songTombstones: [...s.songTombstones.filter((t) => t.id !== id), { id, coupleId: s.songs.find((x) => x.id === id)?.coupleId ?? null }],
+        })),
       restoreSong: (song, index) =>
         set((s) => {
           if (s.songs.some((x) => x.id === song.id)) return s;
           const songs = [...s.songs];
-          songs.splice(index, 0, song);
-          return { songs };
+          // Al deshacer se vuelve a subir: puede que el borrado ya haya llegado a la nube.
+          songs.splice(index, 0, { ...song, coupleId: undefined, syncedAt: undefined });
+          return { songs, songTombstones: s.songTombstones.filter((t) => t.id !== song.id) };
         }),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
@@ -374,11 +395,35 @@ export const useStore = create<State>()(
       },
       updateReminder: (id, patch) =>
         set((s) => ({
-          reminders: s.reminders.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+          reminders: s.reminders.map((r) =>
+            // Guardar los avisos programados en este teléfono no es un cambio para la pareja.
+            r.id === id ? { ...r, ...patch, ...('title' in patch || 'when' in patch || 'done' in patch || 'advance' in patch ? { dirty: true } : {}) } : r,
+          ),
         })),
-      removeReminder: (id) => set((s) => ({ reminders: s.reminders.filter((r) => r.id !== id) })),
+      removeReminder: (id) =>
+        set((s) => ({
+          reminders: s.reminders.filter((r) => r.id !== id),
+          reminderTombstones: [...s.reminderTombstones.filter((t) => t.id !== id), { id, coupleId: s.reminders.find((r) => r.id === id)?.coupleId ?? null }],
+        })),
       restoreReminder: (reminder) =>
-        set((s) => (s.reminders.some((r) => r.id === reminder.id) ? s : { reminders: [...s.reminders, reminder] })),
+        set((s) =>
+          s.reminders.some((r) => r.id === reminder.id)
+            ? s
+            : {
+                reminders: [...s.reminders, { ...reminder, coupleId: undefined, syncedAt: undefined }],
+                reminderTombstones: s.reminderTombstones.filter((t) => t.id !== reminder.id),
+              },
+        ),
+      applySongSync: (change) =>
+        set((s) => ({
+          songs: applyChange(s.songs, change).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+          songTombstones: withoutIds(s.songTombstones, change.dropTombstones),
+        })),
+      applyReminderSync: (change) =>
+        set((s) => ({
+          reminders: applyChange(s.reminders, change),
+          reminderTombstones: withoutIds(s.reminderTombstones, change.dropTombstones),
+        })),
 
       saveNote: (n) =>
         set((s) => {

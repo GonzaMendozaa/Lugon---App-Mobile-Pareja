@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useStore } from '@/store/store';
 
 import { loadAccount } from './account';
+import { syncSongsAndReminders } from './records-sync';
 import { type NotesBackend, type NotesStoreAccess, syncNotesAll } from './notes-sync-core';
 import { type SharedBackend, type SharedStoreAccess, syncShared } from './shared-sync-core';
 
@@ -215,6 +216,8 @@ async function once() {
 
   const notes = await syncNotesAll({ coupleId, backend: notesBackendFor(supabase), store: notesStoreAccess });
 
+  const lists = await syncSongsAndReminders(supabase, coupleId);
+
   if (result.datesDown > 0) {
     showToast(result.datesDown === 1 ? `${partnerName} planeó una cita` : `${partnerName} planeó ${result.datesDown} citas`);
   } else if (result.reviewsFromPartner > 0) {
@@ -223,7 +226,12 @@ async function once() {
   else if (notes.fromPartner > 0) {
     showToast(notes.fromPartner === 1 ? `${partnerName} tocó una nota` : `${partnerName} tocó ${notes.fromPartner} notas`);
   }
-  if (result.failed + notes.failed > 0) throw new Error('algunas cosas no se subieron');
+  else if (lists.reminders > 0) {
+    showToast(`${partnerName} sumó un recordatorio`);
+  } else if (lists.songs > 0) {
+    showToast(`${partnerName} sumó una canción`);
+  }
+  if (result.failed + notes.failed + lists.failed > 0) throw new Error('algunas cosas no se subieron');
 }
 
 /**
@@ -259,7 +267,7 @@ export function requestSharedSync() {
 
 /** Lo que cambia cuando hay algo pendiente de subir o borrar; vacío = todo al día. */
 export function sharedPendingSignature(): string {
-  const { dates, dateTombstones, reviews, reviewTombstones, notes, noteTombstones, noteSections: sections, sectionTombstones } =
+  const { dates, dateTombstones, reviews, reviewTombstones, notes, noteTombstones, noteSections: sections, sectionTombstones, songs, songTombstones, reminders, reminderTombstones } =
     useStore.getState();
   return [
     ...dates.filter((d) => !d.coupleId || d.dirty).map((d) => `d${d.id}`),
@@ -270,5 +278,9 @@ export function sharedPendingSignature(): string {
     ...noteTombstones.map((t) => `xn${t.id}`),
     ...sections.filter((s) => !s.coupleId || s.dirty).map((s) => `s${s.id}${s.name}`),
     ...sectionTombstones.map((t) => `xs${t.id}`),
+    ...songs.filter((s) => !s.coupleId || s.dirty).map((s) => `m${s.id}`),
+    ...songTombstones.map((t) => `xm${t.id}`),
+    ...reminders.filter((r) => !r.coupleId || r.dirty).map((r) => `a${r.id}${r.title}${r.when}${r.done}`),
+    ...reminderTombstones.map((t) => `xa${t.id}`),
   ].join(',');
 }
