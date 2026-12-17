@@ -34,3 +34,26 @@ describe('spotify-search', () => {
     expect(await (await call('tema')).json()).toEqual({ tracks: [{ id: '1', title: 'Tema', artist: 'A, B', url: 'https://s/1', cover: 'm' }] });
   });
 });
+
+describe('spotify-search con un enlace', () => {
+  it('trae la canción y rechaza lo que no sea una canción de Spotify', async () => {
+    vi.stubEnv('EXPO_PUBLIC_SUPABASE_URL', 'https://s');
+    vi.stubEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY', 'k');
+    vi.stubEnv('SPOTIFY_CLIENT_ID', 'id');
+    vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'secret');
+    const asked = [];
+    vi.stubGlobal('fetch', async (url) => {
+      asked.push(String(url));
+      if (String(url).includes('api/token')) return reply({ access_token: 't', expires_in: 3600 });
+      return reply({ id: '1', name: 'Tema', artists: [{ name: 'A' }], external_urls: { spotify: 'u' }, album: { images: [] } });
+    });
+    const byLink = (link) =>
+      handler(new Request(`https://x/?link=${encodeURIComponent(link)}`, { headers: { authorization: 'Bearer x' } }));
+
+    const ok = await byLink('https://open.spotify.com/intl-es/track/4uLU6hMCjMI75M1A2tKUQC?si=9');
+    expect((await ok.json()).tracks[0].title).toBe('Tema');
+    expect(asked.some((u) => u.includes('/v1/tracks/4uLU6hMCjMI75M1A2tKUQC'))).toBe(true);
+    expect((await byLink('https://evil.com/track/4uLU6hMCjMI75M1A2tKUQC')).status).toBe(400);
+    expect(asked.some((u) => u.includes('evil.com'))).toBe(false);
+  });
+});

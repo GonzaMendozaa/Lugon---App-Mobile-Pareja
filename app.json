@@ -2,7 +2,7 @@
   "expo": {
     "name": "Luzalo",
     "slug": "luzalo",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "luzalo",
@@ -69,6 +69,15 @@
               "updatePeriodMillis": 1800000
             }
           ]
+        }
+      ],
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": ["text/plain"]
+          }
         }
       ]
     ],

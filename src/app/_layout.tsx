@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { CelebrationHost } from '@/components/celebration';
 import { PhotoSyncHost } from '@/components/photo-sync-host';
 import { AuthLinkSheet } from '@/components/auth-link-sheet';
+import { ShareHost } from '@/components/share-host';
 import { SharedSyncHost } from '@/components/shared-sync-host';
 import { UpdateHost } from '@/components/update-host';
 import { ReminderWatcher } from '@/components/reminder-watcher';
@@ -80,6 +81,7 @@ export default function RootLayout() {
           <PhotoSyncHost />
           <SharedSyncHost />
           <UpdateHost />
+          <ShareHost ready={session === 'in'} />
           <AuthLinkSheet />
           <ToastHost />
           <CelebrationHost />
